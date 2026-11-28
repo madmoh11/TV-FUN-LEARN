@@ -82,8 +82,17 @@
     ready: function () { return stage !== 'start' && (tileset ? tileset.tilesLoaded : globe.tilesLoaded); },
     ground: function (lat, lon) { carto.longitude = lon; carto.latitude = lat; carto.height = 0;
       if (tileset) return scene.sampleHeightSupported && plane ? scene.sampleHeight(carto, [plane]) : undefined; return globe.getHeight(carto); },
+    project: function (lat, lon, alt) { try { var w = (C.SceneTransforms.worldToWindowCoordinates || C.SceneTransforms.wgs84ToWindowCoordinates)(scene, C.Cartesian3.fromRadians(lon, lat, alt));
+      return w ? [w.x / scene.canvas.clientWidth, w.y / scene.canvas.clientHeight] : null; } catch (e) { return null; } },
     info: function () { var tl = 0; try { tl = globe._surface._tilesToRender.length; } catch (e) {}
       return 'Chrome' + wk.v + ' wk:' + wk.blob + '/' + wk.file + ' ' + wk.via + ' P' + (plane ? (plane.ready ? 2 : 1) : 0) + ' ' + glInfo + ' buf' + gl.drawingBufferWidth + 'x' + gl.drawingBufferHeight + ' ' + stage + ' ' + mode + ' L' + viewer.imageryLayers.length + ' T' + tl + (compat ? ' compat' : '') + (keyErr ? ' [' + keyErr.slice(0, 70) + ']' : ''); } };
+  var cloudSet = null, cloudKey = '';
+  function clouds(v) { var s = v.s, key = v.cloudBase == null ? '' : Math.round(v.cover / 10) + '|' + Math.round(v.cloudBase / 100) + '|' + Math.round(s.lat / D * 4) + '|' + Math.round(s.lon / D * 4);
+    if (key === cloudKey) return; cloudKey = key;
+    try { if (cloudSet) { scene.primitives.remove(cloudSet); cloudSet = null; } if (!key || !C.CloudCollection) return;
+      cloudSet = scene.primitives.add(new C.CloudCollection({ noiseDetail: 16 })); var n = Math.round(v.cover * 0.9), seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var i = 0; i < n; i++) { var sz = 2500 + rnd() * 4500; cloudSet.add({ position: C.Cartesian3.fromRadians(s.lon + (rnd() - 0.5) * 1.1 * D, s.lat + (rnd() - 0.5) * 0.9 * D, v.cloudBase + sz * 0.12 + rnd() * 500),
+        scale: new C.Cartesian2(sz, sz * (0.28 + rnd() * 0.2)), maximumSize: new C.Cartesian3(26 + rnd() * 30, 9 + rnd() * 6, 14 + rnd() * 10), slice: 0.3 + rnd() * 0.25, brightness: 0.95 }); } } catch (e) { cloudSet = null; } }
   function frame() {
     B.mode = mode; B.note = note; B.flat = flat;
     var v = S.tick(); if (!v) return; var s = v.s;
@@ -97,6 +106,8 @@
     cam.lookAtTransform(enu, new C.HeadingPitchRange(v.camH, -v.camE, v.range));
     cam.twistRight(v.camR);
     cam.frustum.fov = v.fov;
+    // the air is as thick as the airport reports, and clouds stand where it says the cloud is
+    if (!compat) { scene.fog.density = F.clamp(0.00028 * Math.pow(60000 / (v.fog || 60000), 0.9), 0.00028, 0.004); clouds(v); }
     // a TV that cannot keep up with the photographed city is taken back to the pictured ground by itself
     // first the city is drawn more coarsely; only if that is not enough is it given up
     if (tileset && v.now - v.started > 20000 && v.fps >= 0 && v.fps < 9 && tileset.maximumScreenSpaceError < 64 && v.now - coarseAt > 6000) { coarseAt = v.now; tileset.maximumScreenSpaceError = Math.min(64, tileset.maximumScreenSpaceError * 1.5); }

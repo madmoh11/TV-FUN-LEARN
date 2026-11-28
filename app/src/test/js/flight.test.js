@@ -82,4 +82,14 @@ const a1 = F.start(31.95, 35.9, 2000, 40, 150), a2 = F.start(31.95, 35.9, 2000, 
 for (let i = 0; i < 1200; i++) F.step(a1, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);
 for (let i = 0; i < 100; i++) for (let k = 0; k < 12; k++) F.step(a2, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);
 assert(Math.abs(a1.alt - a2.alt) < 1e-6 && Math.abs(a1.hdg - a2.hdg) < 1e-9, 'fixed steps give one answer whatever the frame rate');
+
+// wind
+let calm = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64 }, 20, 900), windy = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64, wind: { e: 15, n: 0 } }, 20, 900);
+assert(Math.abs(windy.lat - calm.lat) < 1e-7 && windy.lon > calm.lon + 250 / (6371000 * Math.cos(31.95 * F.D)), 'a wind from the west carries the plane east: ' + (windy.lon - calm.lon));
+assert(windy.gs > calm.gs && windy.track > 0.05 && windy.track < 0.2 && Math.abs(windy.v - calm.v) < 1e-9, 'its path over the land leans downwind while its airspeed is unchanged');
+s = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); s.onGround = true; const lon0 = s.lon; run(s, { x: 0, y: 0, thr: 0, wind: { e: 20, n: 0 } }, 10, 730); assert(s.lon === lon0, 'standing on its wheels it is not blown along');
+let w = F.windAt(730, 720, { dir: 270, spd: 10 }, [[1500, 300, 20], [3000, 320, 30]]); assert(Math.abs(w.e - 10) < 1e-6 && Math.abs(w.n) < 1e-6 && Math.abs(w.dir - 270) < 1e-6, 'a wind from the west blows east: ' + JSON.stringify(w));
+w = F.windAt(3000, 720, { dir: 270, spd: 10 }, [[1500, 300, 20], [3000, 320, 30]]); assert(Math.abs(w.spd - 30) < 1e-6 && Math.abs(w.dir - 320) < 1e-6, 'at a measured height it is that height\'s wind');
+w = F.windAt(1115, 720, { dir: 270, spd: 10 }, [[1500, 300, 20]]); assert(w.spd > 12 && w.spd < 18 && w.dir > 280 && w.dir < 295, 'between two heights it is between their winds: ' + JSON.stringify(w));
+assert(F.windAt(9000, 720, null, []).spd === 0 && F.windAt(9000, 720, { dir: 90, spd: 5 }, [[1500, 90, 12]]).spd === 12, 'no report is calm air; above the highest report it is the highest');
 console.log('flight physics: all checks passed');

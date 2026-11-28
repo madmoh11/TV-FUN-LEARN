@@ -27,14 +27,18 @@
     n = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); for (i = 0; i < n; i++) { var a = gl.getActiveAttrib(p, i); o[a.name] = gl.getAttribLocation(p, a.name); }
     return o;
   }
-  var HAZE = [0.78, 0.86, 0.94], FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane;
+  var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
+  var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
+  var pLand, pFlat, pSky, pPlane, pCloud;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
     pFlat = program('attribute vec3 aPos; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' gl_Position = uVP * vec4(p, 1.0); }',
       'uniform vec4 uCol; uniform vec3 uHaze; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(uCol.rgb, uHaze, vFog), uCol.a); }');
-    pSky = program('attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; varying vec3 vCol;\nvoid main(){ vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); }', 'varying vec3 vCol;\nvoid main(){ gl_FragColor = vec4(vCol, 1.0); }');
+    pSky = program('attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; varying vec3 vCol;\nvoid main(){ vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); }', 'uniform vec3 uHaze; uniform float uMix; varying vec3 vCol;\nvoid main(){ gl_FragColor = vec4(mix(vCol, uHaze, uMix), 1.0); }');
+    // the cloud sheet is one huge square, so its haze is worked out at every pixel, in kilometres to stay within the chip's arithmetic
+    pCloud = program('attribute vec3 aPos; uniform mat4 uVP; uniform vec3 uOff; uniform vec2 uUv; varying vec2 vUv; varying vec3 vKm;\nvoid main(){ vec3 p = aPos + uOff; vKm = p / 1000.0; vUv = aPos.xy / 14000.0 + uUv; gl_Position = uVP * vec4(p, 1.0); }',
+      'uniform sampler2D uTex; uniform vec3 uHaze; uniform float uCover; uniform float uFog; varying vec2 vUv; varying vec3 vKm;\nvoid main(){ float fog = 1.0 - exp(-length(vKm) * uFog); float a = clamp((texture2D(uTex, vUv).a + texture2D(uTex, vUv * 2.7).a * 0.5 - (1.45 - uCover * 1.45)) * 2.2, 0.0, 0.92); gl_FragColor = vec4(mix(vec3(0.97), uHaze, fog * 0.8), a * (1.0 - fog * 0.9)); }');
     pPlane = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform mat4 uM; varying float vL;\nvoid main(){ vec3 n = normalize((uM * vec4(aNor, 0.0)).xyz); vL = 0.52 + 0.48 * max(dot(n, vec3(0.35, -0.45, 0.82)), 0.0) + 0.1 * max(-n.z, 0.0); gl_Position = uVP * (uM * vec4(aPos, 1.0)); }',
       'uniform vec3 uCol; varying float vL;\nvoid main(){ gl_FragColor = vec4(uCol * vL, 1.0); }');
   } catch (e) { S.say(T.nogl + ' ' + e.message); S.tell('err|render|light ' + ('' + e.message).slice(0, 150)); return; }
@@ -136,11 +140,22 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); ribbonElev = base; }
   var ribbonElev = null;
 
+  /* ---- cloud: one soft-edged pattern, made here once, spread over a wide sheet that stays where it is over the land ---- */
+  var skyNote = '', cloudTex = gl.createTexture(), cloudBuf = gl.createBuffer(), farVP = null, farPos = null;
+  (function () { var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'), seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < 90; i++) { var x = rnd() * 256, y = rnd() * 256, r = 14 + rnd() * 38, a = 0.25 + rnd() * 0.5;
+      for (var dx = -256; dx <= 256; dx += 256) for (var dy = -256; dy <= 256; dy += 256) { var gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } }
+    gl.bindTexture(gl.TEXTURE_2D, cloudTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    var h = 70000; gl.bindBuffer(gl.ARRAY_BUFFER, cloudBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-h, -h, 0, h, -h, 0, h, h, 0, -h, -h, 0, h, h, 0, -h, h, 0]), gl.STATIC_DRAW); })();
+
   /* ---- one picture ---- */
   var drawn = 0, lost = false, ident = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; S.error('graphics lost'); S.tell('err|render|light context lost'); });
   function draw(v) {
     var s = v.s, px = s.lon * KX, py = s.lat * R, W = cv.width, H = cv.height, aspect = W / H, i, t;
+    // the air: its colour and how far one can see drift toward what the airport reports
+    var hz = HAZES[v.haze | 0] || HAZES[0], kk = Math.min(1, v.dt * 0.8); for (i = 0; i < 3; i++) HAZE[i] += (hz[i] - HAZE[i]) * kk; fogDist += ((v.fog || 60000) - fogDist) * kk;
     var fovy = 2 * Math.atan(Math.tan(v.fov / 2) / aspect);          // the simulator gives the angle across the picture; the projection wants it top to bottom
     if (v.now - wantAt > 350) { wantAt = v.now; want(s, heightAt(s.lat, s.lon, HZ)); }
     // finish at most two tiles a frame, so the picture never stalls
@@ -152,11 +167,11 @@
     var view = viewFrom(eye, r2, u2, back, true), rot = viewFrom(eye, r2, u2, back, false);
     gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.clearColor(HAZE[0], HAZE[1], HAZE[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // sky first, with no depth
-    gl.disable(gl.DEPTH_TEST); gl.useProgram(pSky.p); gl.uniformMatrix4fv(pSky.uVP, false, mul(perspective(fovy, aspect, 0.1, 10), rot));
+    gl.disable(gl.DEPTH_TEST); gl.useProgram(pSky.p); gl.uniformMatrix4fv(pSky.uVP, false, mul(perspective(fovy, aspect, 0.1, 10), rot)); gl.uniform3f(pSky.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pSky.uMix, F.clamp((60000 - fogDist) / 60000, 0, 0.88));
     gl.bindBuffer(gl.ARRAY_BUFFER, sky.b); gl.enableVertexAttribArray(pSky.aPos); gl.enableVertexAttribArray(pSky.aCol); gl.vertexAttribPointer(pSky.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pSky.aCol, 3, gl.FLOAT, false, 24, 12);
     gl.drawArrays(gl.TRIANGLES, 0, sky.n); gl.disableVertexAttribArray(pSky.aCol);
     // the land: coarse and far first, then each finer size over it, each with its own depth range
-    gl.enable(gl.DEPTH_TEST); gl.useProgram(pLand.p); gl.uniform3f(pLand.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pLand.uFog, 1 / 60000); gl.uniform1i(pLand.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+    gl.enable(gl.DEPTH_TEST); gl.useProgram(pLand.p); gl.uniform3f(pLand.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pLand.uFog, 1 / fogDist); gl.uniform1i(pLand.uTex, 0); gl.activeTexture(gl.TEXTURE0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index.b); gl.enableVertexAttribArray(pLand.aPos); gl.enableVertexAttribArray(pLand.aUv); drawn = 0;
     for (var li = 0; li < levels.length; li++) { var lv = levels[li], far = Math.max(lv.far, 4000), near = Math.max(1.5, far / 4000);
       gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(pLand.uVP, false, mul(perspective(fovy, aspect, near, far), view));
@@ -164,10 +179,24 @@
         gl.uniform3f(pLand.uOff, t.ox - px, t.oy - py, -s.alt); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf);
         gl.vertexAttribPointer(pLand.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pLand.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawElements(gl.TRIANGLES, index.n, gl.UNSIGNED_SHORT, 0); drawn++; } }
     gl.disableVertexAttribArray(pLand.aUv);
+    // a layer of cloud at the height the airport reports, as much of it as the sky really has
+    skyNote = Math.round(fogDist / 1000) + 'km' + (v.cloudBase != null ? ' cloud' + Math.round(v.cover) + '@' + Math.round(v.cloudBase) : '');
+    if (v.cloudBase != null && v.cover > 8) { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pCloud.p);
+      gl.uniformMatrix4fv(pCloud.uVP, false, mul(perspective(fovy, aspect, 20, 200000), view)); gl.uniform3f(pCloud.uOff, 0, 0, v.cloudBase - s.alt); gl.uniform2f(pCloud.uUv, (px / 14000) % 1, (py / 14000) % 1);
+      gl.uniform1f(pCloud.uFog, 1000 / Math.min(fogDist, 45000)); gl.uniform3f(pCloud.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pCloud.uCover, F.clamp(v.cover / 100, 0, 1)); gl.uniform1i(pCloud.uTex, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cloudTex);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cloudBuf); gl.enableVertexAttribArray(pCloud.aPos); gl.vertexAttribPointer(pCloud.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
+    // the other aircraft in the real sky, drawn large enough to pick out, each pointing the way it flies
+    farVP = mul(perspective(fovy, aspect, 30, 250000), view); farPos = [px, py, s.alt];
+    if (parts.length && v.others && v.others.length) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, farVP); gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
+      for (var oi = 0; oi < v.others.length; oi++) { var oa = v.others[oi], op = v.otherAt(oa, v.now), ox = op[1] * KX - px, oy = op[0] * R - py, oz = op[2] - s.alt, od = Math.hypot(ox, oy, oz); if (od > 60000 || od < 150) continue;
+        var sc = F.clamp(od / 1500, 1, 14), ct = Math.cos(oa.trk), st = Math.sin(oa.trk), om = new Float32Array([-ct * sc, st * sc, 0, 0, 0, 0, sc, 0, st * sc, ct * sc, 0, 0, ox, oy, oz, 1]);
+        gl.uniformMatrix4fv(pPlane.uM, false, om);
+        for (i = 0; i < parts.length; i++) { var q = parts[i]; if (q.gear) continue; gl.uniform3f(pPlane.uCol, q.col[0], q.col[1], q.col[2]); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, q.n); } }
+      gl.disableVertexAttribArray(pPlane.aNor); }
     // the approach ribbons and the plane, in front of everything near
     var vp = mul(perspective(fovy, aspect, 2, 30000), view); gl.clear(gl.DEPTH_BUFFER_BIT);
     if (v.guides) { if (ribbonElev !== RW.elev) ribbons(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, vp);
-      gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / 60000); gl.uniform4f(pFlat.uCol, 0.22, 1, 0.42, 0.6); gl.uniform3f(pFlat.uOff, ribbonAt.x - px, ribbonAt.y - py, -s.alt);
+      gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / fogDist); gl.uniform4f(pFlat.uCol, 0.22, 1, 0.42, 0.6); gl.uniform3f(pFlat.uOff, ribbonAt.x - px, ribbonAt.y - py, -s.alt);
       gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.enableVertexAttribArray(pFlat.aPos); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 12); gl.disable(gl.BLEND); }
     // the plane has a depth range of its own, tight around it, so its painted lines sit cleanly on its skin
     vp = mul(perspective(fovy, aspect, Math.max(3, v.range - 60), v.range + 90), view); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -186,7 +215,10 @@
     ready: function () { var near = 0; for (var i = 0; i < levels.length; i++) if (levels[i].z <= 13) for (var j = 0; j < levels[i].list.length; j++) if (levels[i].list[j].state === 3) near++; return near >= 30; },
     ground: function (lat, lon) { return heightAt(lat, lon, HZ); },
     moved: function (p) { fallbackH = p.elev; wantAt = 0; },
-    info: function () { return glName + ' ' + cv.width + 'x' + cv.height + ' tiles' + drawn + '/' + tileCount + ' load' + loading + ' q' + queue.length + (tErr ? ' imgerr' + tErr : '') + (hErr ? ' hgterr' + hErr : '') + ' P' + parts.length; } };
+    /** Where a place in the sky is on the screen, as fractions from the left and from the top; null when it is behind the camera. */
+    project: function (lat, lon, alt) { if (!farVP) return null; var x = lon * KX - farPos[0], y = lat * R - farPos[1], z = alt - farPos[2], m = farVP;
+      var w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 1) return null; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2, 1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w + 1) / 2]; },
+    info: function () { return glName + ' ' + cv.width + 'x' + cv.height + ' sky' + skyNote + ' tiles' + drawn + '/' + tileCount + ' load' + loading + ' q' + queue.length + (tErr ? ' imgerr' + tErr : '') + (hErr ? ' hgterr' + hErr : '') + ' P' + parts.length; } };
   window.flyLight = { tiles: function () { return tileCount; }, drawn: function () { return drawn; }, gl: gl };
   S.start(B);
   function loop() { requestAnimationFrame(loop); if (lost) return; var v = S.tick(); if (!v) return; try { draw(v); } catch (e) { S.error('draw: ' + e.message); } S.drawn(); }

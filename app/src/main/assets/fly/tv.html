@@ -37,7 +37,8 @@ html,body{margin:0;height:100%;background:#0a1220;overflow:hidden;font-family:L,
     // the TV relays the phone: its stick is asked for 25 times a second, and what the instruments read goes back for the phone to show
     var last = '0,0,-1,0,0,0,0,0,0,-1,-1,0,1', busy = false, relay = location.protocol === 'http:' && location.port !== '8791';
     if (relay) setInterval(function () { if (busy) return; busy = true; fetch('/zp', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { if (t.split(',').length >= 13) last = t; busy = false; }).catch(function () { busy = false; }); }, 40);
-    window.Lamma = { pc: true, conf: function () { var p = last.split(','); return JSON.stringify({ g: st.g, ion: st.ion, q: st.q, eng: st.eng, time: st.time, lang: 'ar', spot: 1 }); }, poll: function () { return last; },
+    var envText = ''; if (relay) { var askEnv = function () { fetch('/ze', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { envText = t; }).catch(function () {}); }; askEnv(); setInterval(askEnv, 5000); }
+    window.Lamma = { pc: true, env: function () { return envText; }, conf: function () { var p = last.split(','); return JSON.stringify({ g: st.g, ion: st.ion, q: st.q, eng: st.eng, time: st.time, lang: 'ar', spot: 1 }); }, poll: function () { return last; },
       tell: function (s) { if (relay) fetch('/e?c=pc', { method: 'POST', body: 'fl rep ' + encodeURIComponent(s) }).catch(function () {}); }, quit: function () { location.reload(); } };
     boot(); };
 })();</script></body></html>

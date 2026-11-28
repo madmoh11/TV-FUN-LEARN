@@ -62,8 +62,12 @@
     s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);
 
     var vh = Math.sqrt(Math.max(0, s.v * s.v - s.vs * s.vs));
-    s.lat += vh * Math.cos(s.hdg) * dt / R;
-    s.lon += vh * Math.sin(s.hdg) * dt / (R * Math.max(0.2, Math.cos(s.lat)));
+    // the plane moves through the air, and the air moves over the land: in flight the wind carries it along; on the ground the tyres hold it
+    var we = 0, wn = 0; if (inp.wind && !s.onGround) { we = inp.wind.e || 0; wn = inp.wind.n || 0; if (inp.wind.bump) s.vs += inp.wind.bump * dt; }
+    var ge = vh * Math.sin(s.hdg) + we, gn = vh * Math.cos(s.hdg) + wn;
+    s.gs = Math.sqrt(ge * ge + gn * gn); s.track = wrap(Math.atan2(ge, gn));          // speed and direction over the land
+    s.lat += gn * dt / R;
+    s.lon += ge * dt / (R * Math.max(0.2, Math.cos(s.lat)));
     s.alt += s.vs * dt;
     if (s.alt > CEIL) { s.alt = CEIL; if (s.vs > 0) s.vs = 0; }
 
@@ -100,6 +104,18 @@
   function score(s, a) { if (!a.on || s.belly) return 0; var along = -a.dist;
     return Math.round(40 * clamp(1 - (Math.abs(s.touchVs) - 1) / 8, 0, 1) + 25 * clamp(1 - Math.abs(a.cross) / 28, 0, 1) + 25 * clamp(1 - Math.abs(along - 300) / 900, 0, 1) + 10 * clamp(1 - Math.abs(turn(s.hdg, a.hdg)) / (8 * D), 0, 1)); }
 
-  var api = { approach: approach, score: score, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
+  /** The wind at a height, from the wind at the ground and the winds measured higher up. surface: {dir, spd}; aloft: [[height, dir, spd], ...] rising.
+      dir is where the wind comes from, in degrees. Returns how fast the air moves east and north, in metres a second. */
+  function windAt(alt, groundAlt, surface, aloft) {
+    var pts = [[groundAlt + 10, surface ? surface.dir : 0, surface ? surface.spd : 0]].concat((aloft || []).filter(function (a) { return a[0] > groundAlt + 200; }));
+    var lo = pts[0], hi = pts[pts.length - 1];
+    for (var i = 0; i < pts.length - 1; i++) if (alt >= pts[i][0] && alt <= pts[i + 1][0]) { lo = pts[i]; hi = pts[i + 1]; break; }
+    if (alt <= pts[0][0]) hi = lo; else if (alt >= pts[pts.length - 1][0]) lo = hi;
+    var t = hi[0] > lo[0] ? (alt - lo[0]) / (hi[0] - lo[0]) : 0;
+    var e = -(lo[2] * Math.sin(lo[1] * D) * (1 - t) + hi[2] * Math.sin(hi[1] * D) * t), n = -(lo[2] * Math.cos(lo[1] * D) * (1 - t) + hi[2] * Math.cos(hi[1] * D) * t);
+    return { e: e, n: n, spd: Math.sqrt(e * e + n * n), dir: wrap(Math.atan2(-e, -n)) / D };
+  }
+
+  var api = { windAt: windAt, approach: approach, score: score, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FlyCore = api;
 })(typeof self !== 'undefined' ? self : this);

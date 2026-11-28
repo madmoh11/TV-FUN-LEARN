@@ -29,7 +29,7 @@ object Flight {
             "on" -> { x = 0; y = 0; thr = -1; menu = false; gear = -1; flaps = -1; brake = false; owner = cid; inputAt = 0L; report = ""; reportAt = 0L
                 p.getOrNull(2)?.toIntOrNull()?.let { goIdx = it.coerceIn(0, PLACES - 1) }
                 pc = p.getOrNull(3) == "pc"               // the picture is on a computer's browser: the TV only relays the phone
-                if (pc) active = true else if (!active) { active = true; try { c.startActivity(Intent(c, FlightActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Throwable) { active = false; report = "err|start" } } }
+                if (pc) { active = true; FlightEnv.start() } else if (!active) { active = true; FlightEnv.start(); try { c.startActivity(Intent(c, FlightActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Throwable) { active = false; report = "err|start" } } }
             "off" -> stop()
             "rep" -> if (pc && active) tell(try { java.net.URLDecoder.decode(p.getOrNull(2) ?: "", "UTF-8") } catch (e: Throwable) { "" })
             "c" -> if (p.size >= 5 && pilot(cid)) { x = (p[2].toIntOrNull() ?: 0).coerceIn(-100, 100); y = (p[3].toIntOrNull() ?: 0).coerceIn(-100, 100); thr = (p[4].toIntOrNull() ?: 0).coerceIn(0, 100); inputAt = now() }

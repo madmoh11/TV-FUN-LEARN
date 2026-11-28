@@ -28,6 +28,7 @@ class FlightActivity : Activity() {
         @JavascriptInterface fun poll(): String = Flight.poll()
         @JavascriptInterface fun tell(s: String?) { Flight.tell(s ?: "") }
         @JavascriptInterface fun quit() { Flight.stop() }
+        @JavascriptInterface fun env(): String = FlightEnv.json
         @JavascriptInterface fun alt(): String = if (Flight.port > 0) "http://127.0.0.1:${Flight.port}/fly/tv.html" else ""
     }
 

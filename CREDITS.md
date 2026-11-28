@@ -74,3 +74,6 @@ The sounds are made in the app from noise and tones.
 The light engine draws Esri's ArcGIS World Imagery over heights from the
 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open data set on AWS (Mapzen terrarium tiles, built from
 SRTM, GMTED, ETOPO1 and other public sources), both credited on the screen.
+The real sky in the simulator comes from the [Aviation Weather Center](https://aviationweather.gov/data/api/) of the
+US National Weather Service (the airport's report, public domain), [Open-Meteo](https://open-meteo.com/) (winds
+aloft and cloud, CC BY 4.0), and [adsb.lol](https://adsb.lol/) (aircraft positions, Open Database License).

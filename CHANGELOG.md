@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.49
+
+Flight simulator: **the real sky**, from three free services the TV asks while a flight is on.
+
+- **The airport's real weather.** Queen Alia's current report gives the wind, the gusts and how far one can see. The
+  wind carries the plane over the land, so a landing in a crosswind has to be flown; gusts and rough air near the
+  ground nudge it. Dust, fog and rain turn the air their own colour and shorten the view. An arrow on the screen shows
+  the wind as the pilot meets it.
+- **The aircraft really in the air.** Flights over Jordan are marked where they are, with their flight number, height
+  and distance, and move on between reports. In the light engine each is drawn as an airliner as well.
+- **Winds higher up and cloud.** The wind changes with height from measured levels, and a layer of cloud sits at the
+  height the airport reports, as full as the sky really is.
+- With no internet the air is calm and clear, as before.
+
 ## 3.48
 
 Flight simulator, from a review of the computer version:
