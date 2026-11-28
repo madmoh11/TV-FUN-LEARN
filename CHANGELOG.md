@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.47
+
+- Flight simulator: **a new airliner.** A properly shaped narrow-body jet: a drooped nose and an up-swept tail, wings
+  with a real aerofoil section, up-turned wing tips and flap fairings, engines with a bright lip, a fan and a
+  spinner, rows of cabin windows, doors and wrap-round cockpit glass. It is painted in the colours of Jordan's
+  national airline: a charcoal body, a gold line and a red line along it, and a charcoal fin with a gold and a red
+  band. It carries no airline's name or emblem.
+
 ## 3.46
 
 - **Memorising the Quran with the remote.** A tile on the home screen's remote row opens a surah, then a stretch of

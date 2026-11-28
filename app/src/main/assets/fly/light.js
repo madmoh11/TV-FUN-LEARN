@@ -169,6 +169,8 @@
     if (v.guides) { if (ribbonElev !== RW.elev) ribbons(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, vp);
       gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / 60000); gl.uniform4f(pFlat.uCol, 0.22, 1, 0.42, 0.6); gl.uniform3f(pFlat.uOff, ribbonAt.x - px, ribbonAt.y - py, -s.alt);
       gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.enableVertexAttribArray(pFlat.aPos); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 12); gl.disable(gl.BLEND); }
+    // the plane has a depth range of its own, tight around it, so its painted lines sit cleanly on its skin
+    vp = mul(perspective(fovy, aspect, Math.max(3, v.range - 60), v.range + 90), view); gl.clear(gl.DEPTH_BUFFER_BIT);
     if (parts.length) { // the plane's own directions on the map: nose, right wing, and up, rolled about the nose
       var ch = Math.cos(s.hdg), sh = Math.sin(s.hdg), cp = Math.cos(s.show), sp = Math.sin(s.show), f = [sh * cp, ch * cp, sp], r0 = [ch, -sh, 0], u0 = cross(r0, f), cr = Math.cos(s.roll), sr = Math.sin(s.roll);
       var rw = [r0[0] * cr - u0[0] * sr, r0[1] * cr - u0[1] * sr, r0[2] * cr - u0[2] * sr], uw = [u0[0] * cr + r0[0] * sr, u0[1] * cr + r0[1] * sr, u0[2] * cr + r0[2] * sr];
