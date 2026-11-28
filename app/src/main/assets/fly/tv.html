@@ -15,6 +15,7 @@ html,body{margin:0;height:100%;background:#0a1220;overflow:hidden;font-family:L,
 <p>على الكمبيوتر الصورة بدقة الشاشة الكاملة. مع مفتاح خرائط بتطلع مباني عمّان مجسّمة.</p>
 <label>مفتاح Google Map Tiles<input id=pcg type=password autocomplete=off></label><label>أو رمز Cesium ion<input id=pci type=password autocomplete=off></label>
 <label>الدقة<select id=pcq><option value=3>دقة الشاشة الكاملة<option value=2>عالية<option value=1>متوسطة</select></label>
+<label>الوقت<select id=pct><option value=0>بعد الظهر<option value=1>الصباح الباكر<option value=3>الغروب<option value=4>الليل</select></label>
 <label>المحرّك<select id=pce><option value=0>تلقائي<option value=2>كامل (CesiumJS)<option value=1>خفيف</select></label>
 <button id=pcgo>🛫 ابدأ الطيران</button>
 <p class=k>بالتليفون: افتح لمّة، بطاقة الطيران، وفعّل «العرض على الكمبيوتر» ثم ابدأ.<br>بلوحة المفاتيح: الأسهم للتوجيه • W و S للمحرك • G العجلات • F القلّابات • B فرامل • Enter القائمة • F11 ملء الشاشة</p>
@@ -29,14 +30,14 @@ html,body{margin:0;height:100%;background:#0a1220;overflow:hidden;font-family:L,
     else { window.CESIUM_BASE_URL = 'cesium/'; load('cesium/Cesium.js', function () { load('cz.js', null, function () { flyBoot.light('no engine file'); }); }, function () { flyBoot.light('no library'); }); } }); }); }
   if (window.Lamma || /[?&]auto=1/.test(location.search)) { boot(); return; }
   var $ = function (i) { return document.getElementById(i); }, st = {}; try { st = JSON.parse(localStorage.flyPc || '{}'); } catch (e) {}
-  $('pcg').value = st.g || ''; $('pci').value = st.ion || ''; if (st.q) $('pcq').value = st.q; if (st.eng != null) $('pce').value = st.eng;
+  $('pcg').value = st.g || ''; $('pci').value = st.ion || ''; if (st.q) $('pcq').value = st.q; if (st.eng != null) $('pce').value = st.eng; if (st.time != null) $('pct').value = st.time;
   $('msg').hidden = true; $('pc').hidden = false;
-  $('pcgo').onclick = function () { st = { g: $('pcg').value.trim(), ion: $('pci').value.trim(), q: +$('pcq').value, eng: +$('pce').value }; try { localStorage.flyPc = JSON.stringify(st); } catch (e) {}
+  $('pcgo').onclick = function () { st = { g: $('pcg').value.trim(), ion: $('pci').value.trim(), q: +$('pcq').value, eng: +$('pce').value, time: +$('pct').value }; try { localStorage.flyPc = JSON.stringify(st); } catch (e) {}
     $('pc').hidden = true; $('msg').hidden = false;
     // the TV relays the phone: its stick is asked for 25 times a second, and what the instruments read goes back for the phone to show
     var last = '0,0,-1,0,0,0,0,0,0,-1,-1,0,1', busy = false, relay = location.protocol === 'http:' && location.port !== '8791';
     if (relay) setInterval(function () { if (busy) return; busy = true; fetch('/zp', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { if (t.split(',').length >= 13) last = t; busy = false; }).catch(function () { busy = false; }); }, 40);
-    window.Lamma = { pc: true, conf: function () { var p = last.split(','); return JSON.stringify({ g: st.g, ion: st.ion, q: st.q, eng: st.eng, lang: 'ar', spot: 1 }); }, poll: function () { return last; },
+    window.Lamma = { pc: true, conf: function () { var p = last.split(','); return JSON.stringify({ g: st.g, ion: st.ion, q: st.q, eng: st.eng, time: st.time, lang: 'ar', spot: 1 }); }, poll: function () { return last; },
       tell: function (s) { if (relay) fetch('/e?c=pc', { method: 'POST', body: 'fl rep ' + encodeURIComponent(s) }).catch(function () {}); }, quit: function () { location.reload(); } };
     boot(); };
 })();</script></body></html>

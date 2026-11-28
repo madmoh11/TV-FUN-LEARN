@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var G = 9.81, R = 6371000, D = Math.PI / 180;
-  var VMAX = 235, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000;
+  var VMAX = 235, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function wrap(a) { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; }
   /** The shortest way round from angle a to angle b. */
@@ -13,7 +13,7 @@
   function start(latDeg, lonDeg, alt, hdgDeg, speed) {
     return { lat: latDeg * D, lon: lonDeg * D, alt: alt, hdg: wrap(hdgDeg * D), pitch: 0, roll: 0, v: speed, vs: 0, thr: speed > 0 ? 0.6 : 0,
       ix: 0, iy: 0, onGround: false, level: 0, bump: 0, stall: false, show: 0,
-      gear: speed > 0 ? 0 : 1, gearWant: speed > 0 ? 0 : 1, flaps: 0, flapPos: 0, brake: false, belly: false, touch: 0, touchVs: 0, vstall: VSTALL };
+      gear: speed > 0 ? 0 : 1, gearWant: speed > 0 ? 0 : 1, flaps: 0, flapPos: 0, brake: false, belly: false, touch: 0, touchVs: 0, vstall: VSTALL, over: false };
   }
 
   /** One step of time. inp: x right(+)/left(-) and y up(+)/down(-) between -1 and 1, thr 0..1, level true to ask for wings level.
@@ -35,6 +35,7 @@
     s.flapPos += clamp(s.flaps - s.flapPos, -dt / 2.5, dt / 2.5);
     s.brake = !!inp.brake;
     s.vstall = VSTALL - s.flapPos * 8;          // flaps let the wing carry the plane more slowly
+    s.over = !s.onGround && ((s.flapPos > 0.2 && s.v > VFLAP) || (s.gear > 0.2 && s.v > VGEAR));          // too fast for what is hanging in the wind
 
     var lift = clamp((s.v / s.vstall) * (s.v / s.vstall), 0, 1);      // how much of its weight the wing carries
     s.stall = !s.onGround && lift < 0.98;
@@ -56,7 +57,7 @@
 
     // speed: the engines pull toward the throttle's speed, climbing costs speed and diving gives it back
     var acc = (s.thr * VMAX - s.v) * 0.22 - G * Math.sin(s.pitch) * 0.55;
-    acc -= s.v * (0.02 * s.gear + 0.018 * s.flapPos + (s.brake && !s.onGround ? 0.05 : 0));      // wheels, flaps and air brakes all hold it back
+    acc -= s.v * (0.02 * s.gear + 0.018 * s.flapPos + (s.brake && !s.onGround ? 0.05 : 0)) * (s.over ? 1.8 : 1);      // wheels, flaps and air brakes all hold it back
     if (s.onGround) { acc = (s.thr * VMAX - s.v) * 0.14 - s.v * 0.012 * s.flapPos; if (s.thr < 0.06) acc -= 5; if (s.brake) acc -= 13; if (s.belly) acc -= 16; }   // slow to roll; brakes, or the belly, stop it
     s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);
 
@@ -95,6 +96,10 @@
       on: along >= 0 && along <= len && Math.abs(cross) <= rw.width / 2 + 8, show: along > -14000 && along < len && Math.abs(turn(s.hdg, from1 ? hdg : hdg + Math.PI)) < 70 * D && Math.abs(cross) < 4000 };
   }
 
-  var api = { approach: approach, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
+  /** A landing out of 100: how gently, how near the centre line, how near the touchdown point, and how straight. a: approach() at the moment of touching. */
+  function score(s, a) { if (!a.on || s.belly) return 0; var along = -a.dist;
+    return Math.round(40 * clamp(1 - (Math.abs(s.touchVs) - 1) / 8, 0, 1) + 25 * clamp(1 - Math.abs(a.cross) / 28, 0, 1) + 25 * clamp(1 - Math.abs(along - 300) / 900, 0, 1) + 10 * clamp(1 - Math.abs(turn(s.hdg, a.hdg)) / (8 * D), 0, 1)); }
+
+  var api = { approach: approach, score: score, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FlyCore = api;
 })(typeof self !== 'undefined' ? self : this);

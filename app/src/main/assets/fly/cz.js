@@ -33,11 +33,11 @@
   resize(); addEventListener('resize', resize);
   window.flyViewer = viewer;
   // the TV's graphics chip is small: no shadows, no extra smoothing, and a picture sized to the chosen quality
-  viewer.shadows = false; scene.postProcessStages.fxaa.enabled = false; scene.highDynamicRange = false;
+  viewer.shadows = false; scene.postProcessStages.fxaa.enabled = Q === 3 && !compat; scene.highDynamicRange = false;          // edges are smoothed only where the chip has power to spare
   function resize() { var h = $('c').clientHeight || 540; viewer.resolutionScale = Q === 3 && !compat ? Math.min(2, window.devicePixelRatio || 1) : F.clamp((compat ? 400 : [432, 540, 720][Q]) / h, 0.3, 2); }
   scene.screenSpaceCameraController.enableInputs = false;
   // a clear afternoon over Amman, with the sun lighting the land and haze melting the far hills into the sky
-  viewer.clock.currentTime = C.JulianDate.fromIso8601('2025-05-15T12:20:00Z'); viewer.clock.shouldAnimate = false;
+  viewer.clock.currentTime = C.JulianDate.fromIso8601('2025-05-15T' + (['12:20', '04:10', '12:20', '16:05', '20:30'][conf.time | 0] || '12:20') + ':00Z');          // afternoon, early morning, sunset or night over Amman viewer.clock.shouldAnimate = false;
   globe.enableLighting = true; globe.dynamicAtmosphereLighting = true; globe.showGroundAtmosphere = true; globe.baseColor = C.Color.fromCssColorString('#6b6a5c');
   globe.maximumScreenSpaceError = [4, 3, 2, 1.5][Q]; globe.tileCacheSize = 80;
   scene.fog.enabled = true; scene.fog.density = 0.00028; scene.fog.minimumBrightness = 0.3;
@@ -51,7 +51,7 @@
   /* ---- the world: Google's photographed 3D city if there is a key, then Cesium ion's copy of it, then satellite pictures on real terrain, then a map that ships with the app ---- */
   var tileset = null, mode = '', note = '', flat = false, keyErr = '', stage = 'start';
   function within(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
-  var tileOpts = { showCreditsOnScreen: true, maximumScreenSpaceError: [32, 24, 16, 12][Q], cacheBytes: Q === 3 ? 500e6 : 110e6, maximumCacheOverflowBytes: Q === 3 ? 250e6 : 60e6, dynamicScreenSpaceError: true, preloadFlightDestinations: false, skipLevelOfDetail: false };
+  var tileOpts = { showCreditsOnScreen: true, maximumScreenSpaceError: [32, 24, 16, 12][Q], cacheBytes: Q === 3 ? 250e6 : 110e6, maximumCacheOverflowBytes: Q === 3 ? 100e6 : 60e6, dynamicScreenSpaceError: true, preloadFlightDestinations: false, skipLevelOfDetail: false };
   if (compat) { tileOpts.maximumScreenSpaceError = 48; tileOpts.cacheBytes = 40e6; tileOpts.maximumCacheOverflowBytes = 20e6; }
   function useTiles(ts, name) { tileset = scene.primitives.add(ts); globe.show = false; mode = name; }
   async function ground() {
@@ -77,7 +77,7 @@
   /* ---- the plane ---- */
   var FF = C.Transforms.localFrameToFixedFrameGenerator('north', 'west');      // heading 0 is north and grows clockwise, like a compass
   var plane = null, hpr = new C.HeadingPitchRoll(), pos = new C.Cartesian3(), carto = new C.Cartographic(), mm = new C.Matrix4(), enu = new C.Matrix4();
-  var guides = [], gearNode = null, gearM = new C.Matrix4();
+  var coarseAt = 0, guides = [], gearNode = null, gearM = new C.Matrix4();
   var B = { name: 'full', flat: false, mode: '', note: '', slowHud: compat,
     ready: function () { return stage !== 'start' && (tileset ? tileset.tilesLoaded : globe.tilesLoaded); },
     ground: function (lat, lon) { carto.longitude = lon; carto.latitude = lat; carto.height = 0;
@@ -98,18 +98,20 @@
     cam.twistRight(v.camR);
     cam.frustum.fov = v.fov;
     // a TV that cannot keep up with the photographed city is taken back to the pictured ground by itself
-    if (tileset && v.now - v.started > 25000 && v.fps >= 0 && v.fps < 4) { if (!slowAt) slowAt = v.now; else if (v.now - slowAt > 10000) { try { scene.primitives.remove(tileset); } catch (e) {} tileset = null; globe.show = true; note = T.weak; slowAt = 0;
+    // first the city is drawn more coarsely; only if that is not enough is it given up
+    if (tileset && v.now - v.started > 20000 && v.fps >= 0 && v.fps < 9 && tileset.maximumScreenSpaceError < 64 && v.now - coarseAt > 6000) { coarseAt = v.now; tileset.maximumScreenSpaceError = Math.min(64, tileset.maximumScreenSpaceError * 1.5); }
+    if (tileset && v.now - v.started > 25000 && v.fps >= 0 && v.fps < 4 && tileset.maximumScreenSpaceError >= 64) { if (!slowAt) slowAt = v.now; else if (v.now - slowAt > 10000) { try { scene.primitives.remove(tileset); } catch (e) {} tileset = null; globe.show = true; note = T.weak; slowAt = 0;
       ground().then(function () { B.flat = flat; if (flat) RW.elev = 0; }); } } else slowAt = 0;
   }
   S.start(B);
   scene.preUpdate.addEventListener(frame);
   scene.postRender.addEventListener(S.drawn);
   scene.renderError.addEventListener(function (sc, e) { var m = 'render: ' + ('' + (e && e.message || e)).slice(0, 80); S.error(m); giveUp(m); });
-  C.Model.fromGltfAsync({ url: 'plane.glb', scale: 1, minimumPixelSize: 0, incrementallyLoadTextures: false }).then(function (m) { plane = scene.primitives.add(m); }).catch(function () {});
+  C.Model.fromGltfAsync({ url: 'plane.glb', scale: 1, minimumPixelSize: 0, incrementallyLoadTextures: false }).then(function (m) { plane = scene.primitives.add(m); }).catch(function (e) { S.error('plane: ' + (e && e.message || e)); });
   world().then(function () {
     B.flat = flat; S.rebase();
     // a green line down each approach, three degrees steep, ending where the wheels should touch
-    try { var base = flat ? 0 : 719; [[300, -1], [3360, 1]].forEach(function (e) { var a = onLine(e[0]), b = onLine(e[0] + e[1] * 10000);
+    try { var base = RW.elev; [[300, -1], [3360, 1]].forEach(function (e) { var a = onLine(e[0]), b = onLine(e[0] + e[1] * 10000);
       guides.push(viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([a[1], a[0], base + 3, b[1], b[0], base + 3 + 10000 * Math.tan(3 * D)]), width: 4, arcType: C.ArcType.NONE, material: C.Color.fromCssColorString('#39ff6a').withAlpha(0.55) } })); }); } catch (e) {}
   });
 })();

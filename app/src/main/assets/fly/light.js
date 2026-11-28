@@ -182,7 +182,7 @@
   }
 
   /* ---- the engine, as the simulator sees it ---- */
-  var B = { name: 'light', flat: false, mode: 'light', note: '', slowHud: true,
+  var B = { name: 'light', flat: false, mode: 'light', note: '', slowHud: !S.L.pc, cheapGround: true,
     ready: function () { var near = 0; for (var i = 0; i < levels.length; i++) if (levels[i].z <= 13) for (var j = 0; j < levels[i].list.length; j++) if (levels[i].list[j].state === 3) near++; return near >= 30; },
     ground: function (lat, lon) { return heightAt(lat, lon, HZ); },
     moved: function (p) { fallbackH = p.elev; wantAt = 0; },

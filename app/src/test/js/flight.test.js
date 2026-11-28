@@ -67,4 +67,19 @@ assert(F.approach(out(8, 800, 0), RW).lights === 4 && F.approach(out(8, 200, 0),
 assert(F.approach(out(5, 300, 200), RW).cross > 150 && F.approach(out(5, 300, -200), RW).cross < -150, 'right of the centre line is positive');
 s = F.start(31.7322, 36.0075, 1200, 261.4, 80); a = F.approach(s, RW); assert(Math.abs(a.dist) < 10 && Math.abs(a.hdg / F.D - 260.3) < 1.5, 'from the east it is the other end: ' + JSON.stringify(a));
 assert(!F.approach(F.start(31.95, 35.9, 2000, 0, 150), RW).show && !F.approach(F.start(31.9, 35.9, 719, 81, 0), RW).on, 'far away there is no aid, and off the runway is off');
+
+// too fast for the flaps or the wheels
+s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64, flaps: 2 }, 1.5, 900); assert(s.over, 'flaps out at 540 km/h is too fast');
+s = run(F.start(31.95, 35.9, 2000, 0, 80), { x: 0, y: 0, thr: 0.3, flaps: 2, gear: true }, 4, 900); assert(!s.over, 'at 290 km/h they are fine');
+// the landing score
+s = F.start(31.7267, 35.9696, 719 + F.GEAR, 81.4, 60); const P = (d, side) => { const hd = RWH; return [31.7267 + (d * Math.cos(hd) - side * Math.sin(hd)) / 6371000 / F.D, 35.9696 + (d * Math.sin(hd) + side * Math.cos(hd)) / (6371000 * Math.cos(31.7267 * F.D)) / F.D]; };
+const land = (d, side, vs, hdg) => { const p = P(d, side), q = F.start(p[0], p[1], 719 + F.GEAR, 0, 65); q.hdg = hdg == null ? RWH : hdg; q.touchVs = vs; return F.score(q, F.approach(q, RW)); };
+assert(land(300, 0, -1, null) === 100, 'a gentle touch on the mark, on the line and straight is 100: ' + land(300, 0, -1, null));
+assert(land(300, 0, -7, null) < land(300, 0, -2, null) && land(300, 20, -2, null) < land(300, 0, -2, null) && land(1500, 0, -2, null) < land(300, 0, -2, null) && land(300, 0, -2, RWH + 6 * F.D) < land(300, 0, -2, null), 'harder, off the line, long or crooked each cost points');
+assert(land(300, 200, -1, null) === 0, 'off the runway scores nothing');
+// many small steps or a few large ones end in the same place
+const a1 = F.start(31.95, 35.9, 2000, 40, 150), a2 = F.start(31.95, 35.9, 2000, 40, 150);
+for (let i = 0; i < 1200; i++) F.step(a1, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);
+for (let i = 0; i < 100; i++) for (let k = 0; k < 12; k++) F.step(a2, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);
+assert(Math.abs(a1.alt - a2.alt) < 1e-6 && Math.abs(a1.hdg - a2.hdg) < 1e-9, 'fixed steps give one answer whatever the frame rate');
 console.log('flight physics: all checks passed');

@@ -5,14 +5,14 @@
   var F = window.FlyCore, D = Math.PI / 180;
   var keys = {}, kthr = null, kgear = null, kflap = null;
   /* Outside the TV app (a desktop browser, a test) there is no bridge: the keyboard flies and nothing is reported. */
-  var L = window.Lamma || { conf: function () { var q = new URLSearchParams(location.search); return JSON.stringify({ g: q.get('g') || '', ion: q.get('ion') || '', lang: q.get('lang') || 'ar', q: +(q.get('q') || 1), spot: +(q.get('spot') || 1), eng: +(q.get('eng') || 0) }); },
+  var L = window.Lamma || { conf: function () { var q = new URLSearchParams(location.search); return JSON.stringify({ g: '', ion: '', lang: q.get('lang') || 'ar', q: +(q.get('q') || 1), spot: +(q.get('spot') || 1), eng: +(q.get('eng') || 0) }); },
     poll: function () { return '0,0,-1,0,0,0,0,1,0,-1,-1,0,1'; }, tell: function () {} };
   var conf = {}; try { conf = JSON.parse(L.conf()); } catch (e) {}
   var AR = conf.lang !== 'en', Q = F.clamp(conf.q == null ? 1 : conf.q | 0, 0, 3);          // 3 is the screen's own sharpness, for a computer
   var T = AR ? { kmh: 'كم/س', m: 'م', load: 'جاري تحميل عمّان…', stall: 'السرعة قليلة! زِد قوة المحرك', hard: 'هبوط قاسي!', ground: 'على الأرض', spots: 'إلى أين نطير؟', thr: 'المحرك',
-      nogl: 'هذا التلفزيون لا يدعم الرسم ثلاثي الأبعاد، فالمحاكي لا يعمل عليه.', google: 'عمّان ثلاثية الأبعاد', sat: 'صور الأقمار', light: 'صور الأقمار على تضاريس حقيقية', basic: 'خريطة بسيطة (لا يوجد إنترنت)', nokey: 'بدون مفتاح خرائط: أرض مصوّرة بلا مبانٍ', badkey: 'مفتاح الخرائط لم يعمل: أرض مصوّرة بلا مبانٍ', N: 'ش', E: 'ق', S: 'ج', W: 'غ', auto: 'توازن تلقائي', weak: 'التلفزيون ضعيف على المباني المجسّمة: رجعنا لصور الأقمار', gear: 'العجلات', flaps: 'القلّابات', brake: 'فرامل', rwy: 'المدرج', km: 'كم', soft: 'هبوط ناعم 👏', good: 'هبوط جيد 👍', firm: 'هبوط قاسٍ شوي', belly: 'هبوط بدون عجلات!', onrw: 'على المدرج ✅', offrw: 'خارج المدرج', nogear: 'نزّل العجلات!', close: '↩ كمّل الطيران', gearUp: 'ارفع العجلات', gearDn: 'نزّل العجلات', exit: 'اخرج من الطيران', keysPc: 'الأسهم: التوجيه   •   W / S: المحرك   •   G عجلات   •   F قلّابات   •   B فرامل   •   Enter: القائمة', keys: 'الأسهم: التوجيه   •   OK: القائمة   •   الصوت + −: المحرك   •   رجوع: خروج' }
+      nogl: 'هذا التلفزيون لا يدعم الرسم ثلاثي الأبعاد، فالمحاكي لا يعمل عليه.', google: 'عمّان ثلاثية الأبعاد', sat: 'صور الأقمار', light: 'صور الأقمار على تضاريس حقيقية', basic: 'خريطة بسيطة (لا يوجد إنترنت)', nokey: 'بدون مفتاح خرائط: أرض مصوّرة بلا مبانٍ', badkey: 'مفتاح الخرائط لم يعمل: أرض مصوّرة بلا مبانٍ', N: 'ش', E: 'ق', S: 'ج', W: 'غ', auto: 'توازن تلقائي', weak: 'التلفزيون ضعيف على المباني المجسّمة: رجعنا لصور الأقمار', gear: 'العجلات', flaps: 'القلّابات', brake: 'فرامل', rwy: 'المدرج', km: 'كم', soft: 'هبوط ناعم 👏', good: 'هبوط جيد 👍', firm: 'هبوط قاسٍ شوي', belly: 'هبوط بدون عجلات!', onrw: 'على المدرج ✅', offrw: 'خارج المدرج', nogear: 'نزّل العجلات!', close: '↩ كمّل الطيران', gearUp: 'ارفع العجلات', gearDn: 'نزّل العجلات', exit: 'اخرج من الطيران', agl: 'فوق الأرض', pull: 'تضاريس! اسحب لفوق', over: 'سرعة زائدة! ارفع القلّابات والعجلات', crash: 'تحطّمت 💥 نبدأ من جديد', best: 'أفضل', keysPc: 'الأسهم: التوجيه   •   W / S: المحرك   •   G عجلات   •   F قلّابات   •   B فرامل   •   Enter: القائمة', keys: 'الأسهم: التوجيه   •   OK: القائمة   •   الصوت + −: المحرك   •   رجوع: خروج' }
     : { kmh: 'km/h', m: 'm', load: 'Loading Amman…', stall: 'Too slow! Add power', hard: 'Hard landing!', ground: 'On the ground', spots: 'Where to?', thr: 'Engine',
-      nogl: 'This TV cannot draw 3D, so the simulator does not run on it.', google: 'Amman in 3D', sat: 'Satellite pictures', light: 'Satellite pictures on real terrain', basic: 'Simple map (no internet)', nokey: 'No map key: pictured ground without buildings', badkey: 'The map key did not work: pictured ground without buildings', N: 'N', E: 'E', S: 'S', W: 'W', auto: 'Auto-level', weak: 'This TV is too weak for the 3D buildings: back to satellite pictures', gear: 'Wheels', flaps: 'Flaps', brake: 'Brakes', rwy: 'Runway', km: 'km', soft: 'A soft landing 👏', good: 'A good landing 👍', firm: 'A firm landing', belly: 'Landed with the wheels up!', onrw: 'on the runway ✅', offrw: 'off the runway', nogear: 'Wheels down!', close: '↩ Keep flying', gearUp: 'Wheels up', gearDn: 'Wheels down', exit: 'Leave the flight', keysPc: 'Arrows: steer   •   W / S: engine   •   G wheels   •   F flaps   •   B brakes   •   Enter: the list', keys: 'Arrows: steer   •   OK: the list   •   Volume + −: engine   •   Back: leave' };
+      nogl: 'This TV cannot draw 3D, so the simulator does not run on it.', google: 'Amman in 3D', sat: 'Satellite pictures', light: 'Satellite pictures on real terrain', basic: 'Simple map (no internet)', nokey: 'No map key: pictured ground without buildings', badkey: 'The map key did not work: pictured ground without buildings', N: 'N', E: 'E', S: 'S', W: 'W', auto: 'Auto-level', weak: 'This TV is too weak for the 3D buildings: back to satellite pictures', gear: 'Wheels', flaps: 'Flaps', brake: 'Brakes', rwy: 'Runway', km: 'km', soft: 'A soft landing 👏', good: 'A good landing 👍', firm: 'A firm landing', belly: 'Landed with the wheels up!', onrw: 'on the runway ✅', offrw: 'off the runway', nogear: 'Wheels down!', close: '↩ Keep flying', gearUp: 'Wheels up', gearDn: 'Wheels down', exit: 'Leave the flight', agl: 'above ground', pull: 'Terrain! Pull up', over: 'Too fast! Raise the flaps and wheels', crash: 'Crashed 💥 starting again', best: 'best', keysPc: 'Arrows: steer   •   W / S: engine   •   G wheels   •   F flaps   •   B brakes   •   Enter: the list', keys: 'Arrows: steer   •   OK: the list   •   Volume + −: engine   •   Back: leave' };
   /* The places of the quick-jump list. elev is the height of the land there above the sea. */
   var SPOTS = [
     { ar: 'مطار الملكة علياء: الإقلاع', en: 'Queen Alia airport: take-off', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, land: true },
@@ -30,11 +30,17 @@
   function say(t) { $('msg').textContent = t; $('msg').hidden = !t; }
   function tell(extra) { try { L.tell(extra); } catch (e) {} }
   var B = null;                 // the engine drawing the world
+  var DEBUG = /[?&]debug=1/.test(location.search);
   var lastErr = '', cpu = 0, f0 = 0, fps = -1, fpsN = 0, fpsAt = performance.now();
   addEventListener('error', function (e) { lastErr = ('' + (e.message || e)).slice(0, 90); });
   addEventListener('unhandledrejection', function (e) { lastErr = ('' + (e.reason && e.reason.message || e.reason)).slice(0, 90); });
   var shake = 0, touchSeen = 0, touchMsg = '', touchUntil = 0, sndOn = true, ap = null;
   var s = null, spot = 1, groundH = null, groundAt = 0, camH = 0, camP = 0, camR = 0, camRange = 110, menu = false, menuAt = 1, lvlSeq = '0', goSeq = '0', ready = false, last = 0, hudAt = 0, tellAt = 0, started = performance.now();
+  var gpwsSaid = 0;
+  /** A few words said aloud, where the screen's browser has a voice. */
+  function voice(t) { try { if (!sndOn || !window.speechSynthesis) return; var u = new SpeechSynthesisUtterance(t); u.lang = AR ? 'ar-SA' : 'en-US'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  var STEP = 1 / 120, stepLeft = 0, crashAt = 0, best = 0, lastScore = -1, called = 9999; try { best = +localStorage.flyBest || 0; } catch (e) {}
+  function noise(t, k) { return Math.sin(t * 1.7 + k) * 0.5 + Math.sin(t * 3.1 + k * 2) * 0.3 + Math.sin(t * 5.3 + k * 3) * 0.2; }
   var view = { s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
   function go(i) {
     spot = F.clamp(i | 0, 0, SPOTS.length - 1); var p = SPOTS[spot], base = B && B.flat ? 0 : p.elev;
@@ -44,12 +50,20 @@
       s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.4; s.pitch = -3 * D; }
     else { // arrive from a little way off, already flying toward the landmark
       var back = 2600, h = p.hdg * D; s = F.start(p.lat - back * Math.cos(h) / 6371000 / D, p.lon - back * Math.sin(h) / (6371000 * Math.cos(p.lat * D)) / D, base + 420, p.hdg, 135); }
-    groundH = base; groundAt = 0; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; if (B && B.moved) B.moved(p);
+    groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; if (B && B.moved) B.moved(p);
   }
+  /** The land under the plane, asked for about every forty metres flown when low, and the land a few seconds ahead, for the warning. */
+  var aheadH = null, aheadAt = 0, gpws = false;
+  function okH(h) { return h !== undefined && h !== null && isFinite(h) && h > -600 && h < 3000; }
   function sampleGround(now) {
-    if (now - groundAt < (s.alt - (groundH || 0) > 700 ? 1500 : 350)) return; groundAt = now; var h;
-    try { h = B.ground(s.lat, s.lon); } catch (e) {}
-    if (h !== undefined && h !== null && isFinite(h) && h > -600 && h < 3000) groundH = h;
+    var low = s.alt - (groundH || 0) < 700, gap = B.cheapGround ? 0 : low ? F.clamp(40000 / Math.max(20, s.v), 120, 350) : 1200;
+    if (now - groundAt >= gap) { groundAt = now; var h; try { h = B.ground(s.lat, s.lon); } catch (e) {} if (okH(h)) groundH = h; }
+    if (now - aheadAt >= (B.cheapGround ? 200 : 700)) { aheadAt = now; var t = 5, d = s.v * t, h2;
+      try { h2 = B.ground(s.lat + d * Math.cos(s.hdg) / 6371000, s.lon + d * Math.sin(s.hdg) / (6371000 * Math.cos(s.lat))); } catch (e) {}
+      aheadH = okH(h2) ? h2 : null;
+      // the land ahead is higher than where the plane will be: warn, unless it is coming in to land on the runway
+      var landing = ap && ap.show && s.gearWant > 0.5 && ap.dist < 6000;
+      gpws = !s.onGround && !landing && s.v > 50 && ((aheadH != null && s.alt + s.vs * t < aheadH + 45) || (groundH != null && s.alt - groundH < 150 && s.vs < -12)); }
   }
 
   /* ---- what the pilot asks for: the phone first, the TV remote or a keyboard when no phone is flying ---- */
@@ -77,6 +91,9 @@
     if (p[8] === '1') { inp.x = p[0] / 100; inp.y = p[1] / 100; }
     else if (!menu) { inp.x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); inp.y = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); }
     if (+p[2] >= 0) inp.thr = p[2] / 100;
+    try { var gp = navigator.getGamepads && navigator.getGamepads()[0];          // a game controller, where one is plugged in: left stick to steer, right stick's height for the engine
+      if (gp && p[8] !== '1' && gp.axes.length >= 2) { var dz = function (v) { return Math.abs(v) < 0.12 ? 0 : v; }; if (dz(gp.axes[0]) || dz(gp.axes[1])) { inp.x = dz(gp.axes[0]); inp.y = dz(gp.axes[1]); }
+        if (gp.axes.length >= 4 && Math.abs(gp.axes[3]) > 0.15) kthr = F.clamp((kthr == null ? s.thr : kthr) - gp.axes[3] * dt * 0.6, 0, 1); } } catch (e) {}
     if (keys.MediaFastForward || keys.PageUp || keys.w) kthr = Math.min(1, (kthr == null ? s.thr : kthr) + dt * 0.5);
     if (keys.MediaRewind || keys.PageDown || keys.s) kthr = Math.max(0, (kthr == null ? s.thr : kthr) - dt * 0.5);
     if (inp.thr == null && kthr != null) inp.thr = kthr;
@@ -96,20 +113,30 @@
     if (!s || !B) return null;
     var inp = input(dt);
     if (!ready && (B.ready() || now - started > 15000)) { ready = true; say(''); } else if (!ready && now - started > 2500) say('');
-    if (ready) { sampleGround(now); F.step(s, inp, dt, groundH); }
+    if (ready) { sampleGround(now);
+      // the flying is worked out in fixed small steps, so a slow TV and a fast computer fly the same plane
+      stepLeft += dt; var first = true; while (stepLeft >= STEP) { stepLeft -= STEP; if (!first) inp.level = false; F.step(s, inp, STEP, groundH); first = false; } }
     ap = F.approach(s, RW); if (ap.on && s.onGround && groundH != null) RW.elev = groundH;
     if (s.touch !== touchSeen) { touchSeen = s.touch;                 // the wheels have just met the ground: say how it went, shake the camera, make the sound
-      touchMsg = (s.belly ? T.belly : s.touchVs > -2.5 ? T.soft : s.touchVs > -6 ? T.good : s.touchVs > -9 ? T.firm : T.hard) + (ap.show || ap.on ? '  •  ' + (ap.on ? T.onrw : T.offrw) : '');
+      lastScore = ap.on ? F.score(s, ap) : -1; if (lastScore > best) { best = lastScore; try { localStorage.flyBest = best; } catch (e) {} }
+      if (s.touchVs < -16) { crashAt = now; touchMsg = T.crash; voice(T.crash); }          // far too hard to walk away from: the flight starts again
+      else touchMsg = (s.belly ? T.belly : s.touchVs > -2.5 ? T.soft : s.touchVs > -6 ? T.good : s.touchVs > -9 ? T.firm : T.hard) + (ap.show || ap.on ? '  •  ' + (ap.on ? T.onrw + (lastScore >= 0 ? '  •  ' + lastScore + ' / 100' + (best > lastScore ? '  (' + T.best + ' ' + best + ')' : ' 🏆') : '') : T.offrw) : '');
       touchUntil = now + 5500; shake = s.belly ? 1.6 : F.clamp(-s.touchVs / 6, 0.35, 1.5); thud(s.belly, shake); }
     if (s.stall) shake = Math.max(shake, 0.22); if (s.onGround && s.v > 8) shake = Math.max(shake, s.belly ? 0.5 : 0.05 + s.v / 2500);
     shake *= Math.exp(-dt * 3.2); sound();
+    if (crashAt && now - crashAt > 3500) { crashAt = 0; go(spot); }
+    // the last metres are called out, as they are in a real cockpit
+    var agl = groundH == null ? 9999 : s.alt - groundH - F.GEAR;
+    if (!s.onGround && s.vs < -0.5 && ap && ap.show) { var marks = [100, 50, 30, 20, 10]; for (var mi = 0; mi < marks.length; mi++) if (agl <= marks[mi] && called > marks[mi]) { called = marks[mi]; voice('' + marks[mi]); break; } }
+    if (agl > 130 || s.onGround) called = 9999;
+    if (gpws && now - gpwsSaid > 4000) { gpwsSaid = now; voice(T.pull); }
     // the camera hangs behind and above on a spring: it is late into every turn and falls back as the plane speeds up
     camH += F.turn(camH, s.hdg) * Math.min(1, dt * 2.3); camP += (s.show - camP) * Math.min(1, dt * 1.6); camR += (s.roll - camR) * Math.min(1, dt * 1.4);
     camRange += (92 + s.v * 0.16 - camRange) * Math.min(1, dt * 1.2);
-    view.s = s; view.camH = camH + (Math.random() - 0.5) * shake * 0.012; view.camE = 11 * D - camP * 0.35 - (Math.random() - 0.5) * shake * 0.02; view.camR = camR * 0.22;
+    view.s = s; view.camH = camH + noise(now / 1000 * 9, 1) * shake * 0.007; view.camE = 11 * D - camP * 0.35 - noise(now / 1000 * 11, 4) * shake * 0.011; view.camR = camR * 0.22;
     view.range = camRange; view.fov = (58 + F.clamp(s.v / F.VMAX, 0, 1) * 10) * D; view.guides = !s.onGround; view.now = now; view.dt = dt; view.fps = fps; view.started = started;
     fpsN++; if (now - fpsAt > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsAt)); fpsN = 0; fpsAt = now; }
-    if (now - hudAt > (B.slowHud ? 160 : 80)) { hudAt = now; hud(); }
+    if (now - hudAt >= (B.slowHud ? 160 : L.pc ? 0 : 80)) { hudAt = now; hud(); }          // every frame on a computer, less often where drawing is dear
     if (now - tellAt > 500) { tellAt = now; tell('on|' + Math.round(s.v * 3.6) + '|' + Math.round(s.alt) + '|' + Math.round(s.hdg / D) + '|' + B.mode + '|' + spot + '|' + Math.round(s.thr * 100) + '|' + (s.onGround ? 1 : 0) + '|' + (ready ? 1 : 0) + '|' + (s.gearWant > 0.5 ? 1 : 0) + '|' + s.flaps + '|' + s.touch + '|' + (ap && ap.show ? Math.round(ap.dist) : '')); }
     return view;
   }
@@ -135,6 +162,9 @@
       g.textAlign = 'center'; g.fillStyle = warn ? '#ff8a80' : '#fff'; f(42, true); g.fillText(big, x + 75 * u, H * 0.36 + 38 * u); g.fillStyle = gold; f(17, true); g.fillText(small, x + 75 * u, H * 0.36 + 74 * u); }
     gauge(26 * u, '' + Math.round(s.v * 3.6), T.kmh, s.stall);
     gauge(W - 176 * u, '' + Math.round(s.alt), T.m, false);
+    var aglNow = groundH == null ? null : Math.max(0, s.alt - groundH - F.GEAR);
+    if (aglNow != null && aglNow < 600 && !s.onGround) { g.fillStyle = glass; box(g, W - 176 * u, H * 0.36 + 98 * u, 150 * u, 34 * u, 10 * u); g.fill(); f(16, true); g.textAlign = 'center'; g.fillStyle = aglNow < 60 ? '#ffd36b' : '#fff'; g.fillText(T.agl + ' ' + Math.round(aglNow) + ' ' + T.m, W - 101 * u, H * 0.36 + 116 * u); }
+    f(13, true); g.textAlign = 'right'; g.fillStyle = s.vs < -12 ? '#ff8a80' : '#d7ffe6'; g.fillText((s.vs >= 0 ? '+' : '−') + Math.abs(s.vs).toFixed(1), W - 204 * u, H * 0.36 + 46 * u);
     // climbing or sinking, beside the height
     var vsx = W - 196 * u, vy = H * 0.36 + 46 * u, vl = F.clamp(s.vs / 25, -1, 1) * 40 * u; g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(vsx, vy - 42 * u); g.lineTo(vsx, vy + 42 * u); g.stroke();
     g.strokeStyle = s.vs < -12 ? '#ff5a4f' : '#6fe39a'; g.lineWidth = 7 * u; g.beginPath(); g.moveTo(vsx, vy); g.lineTo(vsx, vy - vl); g.stroke();
@@ -167,14 +197,14 @@
     var p = SPOTS[spot]; g.textAlign = AR ? 'right' : 'left'; var lx = AR ? W - 26 * u : 26 * u; g.fillStyle = glass; var nm = AR ? p.ar : p.en; f(19, true); var nw = g.measureText(nm).width + 28 * u;
     box(g, AR ? lx - nw : lx, 16 * u, nw, 38 * u, 10 * u); g.fill(); g.fillStyle = '#fff'; g.fillText(nm, AR ? lx - 14 * u : lx + 14 * u, 36 * u);
     f(13, false); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(B.note || (B.mode === 'google' ? T.google : B.mode === 'sat' ? T.sat : B.mode === 'light' ? T.light : B.mode === 'basic' ? T.basic : ''), AR ? lx - 6 * u : lx + 6 * u, 68 * u);
-    var warn = now < touchUntil ? touchMsg : s.bump > 0 ? T.hard : (ap && ap.show && !s.onGround && ap.dist < 2500 && ap.dist > -400 && s.gearWant < 0.5 && s.alt - RW.elev < 400) ? T.nogear : s.stall ? T.stall : s.level > 0 ? T.auto : !ready ? T.load : (s.onGround && s.v < 3 ? T.ground : '');
+    var warn = now < touchUntil ? touchMsg : gpws ? T.pull : s.over ? T.over : s.bump > 0 ? T.hard : (ap && ap.show && !s.onGround && ap.dist < 2500 && ap.dist > -400 && s.gearWant < 0.5 && s.alt - RW.elev < 400) ? T.nogear : s.stall ? T.stall : s.level > 0 ? T.auto : !ready ? T.load : (s.onGround && s.v < 3 ? T.ground : '');
     // for the first minute, one small line says what this TV is drawing with: it is what to photograph when the picture is wrong
-    if (now - started < 45000 || !ready || (fps >= 0 && fps < 8)) {
+    if (L.pc ? DEBUG : (now - started < 25000 || !ready || (fps >= 0 && fps < 8))) {          // what the picture is drawn with: on the TV at the start, on a computer only when asked for
       var dbg = B.name + ' ' + fps + 'fps ' + cpu + 'ms ' + B.info() + (lastErr ? ' ERR ' + lastErr : '');
       g.font = Math.round(12 * u) + 'px monospace'; g.textAlign = 'left'; var rows = dbg.match(/.{1,74}/g) || [];
       for (var ri = 0; ri < rows.length; ri++) { var ry = (300 + ri * 17) * u; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(190 * u, ry - 8 * u, 580 * u, 17 * u); g.fillStyle = '#d7e3ff'; g.fillText(rows[ri], 196 * u, ry); } }
     if (!phone && ready && now - started < 22000) { f(15, true); g.textAlign = 'center'; var kt = L.pc ? T.keysPc : T.keys, kw = g.measureText(kt).width + 36 * u; g.fillStyle = glass; box(g, W / 2 - kw / 2, H - 116 * u, kw, 32 * u, 10 * u); g.fill(); g.fillStyle = '#fff'; g.fillText(kt, W / 2, H - 99 * u); }
-    if (warn) { f(24, true); g.textAlign = 'center'; var ww = g.measureText(warn).width + 44 * u; g.fillStyle = (now >= touchUntil && s.bump > 0) || s.stall || warn === T.nogear || warn.indexOf(T.belly) === 0 ? 'rgba(190,30,40,.88)' : glass; box(g, W / 2 - ww / 2, 194 * u, ww, 46 * u, 12 * u); g.fill(); g.fillStyle = '#fff'; g.fillText(warn, W / 2, 218 * u); }
+    if (warn) { f(24, true); g.textAlign = 'center'; var ww = g.measureText(warn).width + 44 * u; g.fillStyle = (now >= touchUntil && s.bump > 0) || s.stall || warn === T.nogear || warn === T.pull || warn === T.over || warn === T.crash || warn.indexOf(T.belly) === 0 ? 'rgba(190,30,40,.88)' : glass; box(g, W / 2 - ww / 2, 194 * u, ww, 46 * u, 12 * u); g.fill(); g.fillStyle = '#fff'; g.fillText(warn, W / 2, 218 * u); }
   }
 
   /* ---- sound, made here from noise and a few tones: the engines, the wind, the stall horn, the wheels ---- */
@@ -211,7 +241,7 @@
     if (belly) burst('bandpass', 900, 0.8, 0.5, 2.2); else burst('bandpass', 2300, 5, 0.16, 0.22);
   }
 
-  function sizeHud() { var h = $('hud'); h.width = Math.round(innerWidth); h.height = Math.round(innerHeight); }
+  function sizeHud() { var h = $('hud'), r = L.pc ? Math.min(2, window.devicePixelRatio || 1) : 1; h.width = Math.round(innerWidth * r); h.height = Math.round(innerHeight * r); }          // as sharp as the screen on a computer
   sizeHud(); addEventListener('resize', sizeHud);
   window.FlySim = { F: F, D: D, T: T, conf: conf, Q: Q, AR: AR, SPOTS: SPOTS, RW: RW, onLine: onLine, say: say, tell: tell, tick: tick, L: L,
     /** An engine is ready to draw: the flight begins at the chosen place. */

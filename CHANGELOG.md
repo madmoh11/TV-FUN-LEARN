@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.48
+
+Flight simulator, from a review of the computer version:
+
+- **Terrain warning.** The land under the plane is read about every forty metres flown when low, and the land five
+  seconds ahead as well; "Terrain! Pull up" is shown and spoken when the plane is heading into it. An impact far too
+  hard to walk away from now ends the flight and starts it again at the same place.
+- **Height above the ground** under the altitude when low, the climb or sink as a number, and the last metres of a
+  landing called out: 100, 50, 30, 20, 10.
+- **A landing score out of 100** on the runway: how gently, how near the centre line and the touchdown point, and how
+  straight. The best is kept.
+- The flying is worked out in fixed steps, so a slow TV and a fast computer fly the same plane. Flaps above 330 km/h
+  or wheels above 500 km/h give a warning and extra drag.
+- On a computer the instruments are as sharp as the screen and move every frame, edges are smoothed at full
+  quality, the 3D city uses half the memory, and the time of day can be chosen. A game controller flies the plane.
+- The camera's shake is smooth instead of jittery. If the 3D city is too slow it is first drawn more coarsely, and
+  given up only if that is not enough. Map keys are no longer read from the page's address.
+
 ## 3.47
 
 - Flight simulator: **a new airliner.** A properly shaped narrow-body jet: a drooped nose and an up-swept tail, wings
