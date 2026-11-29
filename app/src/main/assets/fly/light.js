@@ -29,7 +29,7 @@
   }
   var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
   var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null;
+  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
@@ -41,6 +41,11 @@
       'uniform sampler2D uTex; uniform vec3 uHaze; uniform float uCover; uniform float uFog; varying vec2 vUv; varying vec3 vKm;\nvoid main(){ float fog = 1.0 - exp(-length(vKm) * uFog); float a = clamp((texture2D(uTex, vUv).a + texture2D(uTex, vUv * 2.7).a * 0.5 - (1.45 - uCover * 1.45)) * 2.2, 0.0, 0.92); gl_FragColor = vec4(mix(vec3(0.97), uHaze, fog * 0.8), a * (1.0 - fog * 0.9)); }');
     pPlane = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform mat4 uM; uniform float uFlat; varying float vL;\nvoid main(){ vec3 n = normalize((uM * vec4(aNor, 0.0)).xyz); vL = 0.52 + 0.48 * max(dot(n, vec3(0.35, -0.45, 0.82)), 0.0) + 0.1 * max(-n.z, 0.0); gl_Position = uVP * (uM * vec4(aPos, 1.0)); if (uFlat > 0.5) gl_Position.z = -0.999 * gl_Position.w; }',
       'uniform vec3 uCol; varying float vL;\nvoid main(){ gl_FragColor = vec4(uCol * vL, 1.0); }');
+    // a picture laid on the ground (the runway's surface and its painted numbers), and points of light
+    pTex = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
+      'uniform sampler2D uTex; uniform vec3 uTint; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ vec4 t = texture2D(uTex, vUv); gl_FragColor = vec4(mix(t.rgb * uTint, uHaze, vFog), t.a); }');
+    pDot = program('attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; uniform vec3 uOff; uniform float uSize; varying vec3 vCol;\nvoid main(){ vCol = aCol; gl_Position = uVP * vec4(aPos + uOff, 1.0); gl_PointSize = clamp(uSize / max(gl_Position.w, 1.0), 1.6, 9.0); }',
+      'varying vec3 vCol;\nvoid main(){ vec2 c = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.12, 0.5, length(c)); gl_FragColor = vec4(vCol, a); }');
     // tall buildings: plain walls banded floor by floor, lit from one side, fading into the haze
     pTower = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying float vL; varying float vZ; varying float vWall; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vL = 0.5 + 0.5 * max(dot(aNor, vec3(0.35, -0.45, 0.82)), 0.0) + 0.14 * max(dot(aNor, vec3(-0.6, 0.6, 0.0)), 0.0); vZ = aPos.z / 3.6; vWall = 1.0 - abs(aNor.z); gl_Position = uVP * vec4(p, 1.0); }',
       'uniform vec3 uCol; uniform vec3 uHaze; varying float vL; varying float vZ; varying float vWall; varying float vFog;\nvoid main(){ float band = 1.0 - 0.3 * vWall * step(0.42, fract(vZ)); gl_FragColor = vec4(mix(uCol * vL * band, uHaze, vFog), 1.0); }');
@@ -134,6 +139,77 @@
       parts.push({ b: b, n: n, col: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), gear: node.name === 'gear', two: !!m.doubleSided }); }); });
   }).catch(function (e) { S.error('plane: ' + e.message); });
 
+  /* ---- Queen Alia's two runways, drawn rather than photographed: a surface with every painted mark as sharp geometry
+     lying on the land's own height, the numbers at each end, and the lights along the edges, the centre and the approach.
+     Thresholds from the OurAirports data (public domain); marks to the usual pattern for a 60 m instrument runway. ---- */
+  var STRIPS = [{ a: [31.7267, 35.9696], b: [31.7322, 36.0075], ids: ['08', 'L', '26', 'R'], tint: [1, 1, 1] }, { a: [31.7144, 35.9806], b: [31.7199, 36.0185], ids: ['08', 'R', '26', 'L'], tint: [1.5, 1.47, 1.38] }];
+  function paintAsphalt() { var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'), seed = 11, i; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    g.fillStyle = '#3b3d41'; g.fillRect(0, 0, 256, 256); for (i = 0; i < 5200; i++) { var q = 40 + Math.floor(rnd() * 46); g.fillStyle = 'rgba(' + q + ',' + q + ',' + (q + 3) + ',' + (0.25 + rnd() * 0.5) + ')'; g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2); }
+    for (i = 0; i < 14; i++) { g.fillStyle = 'rgba(20,21,23,' + (0.05 + rnd() * 0.07) + ')'; g.fillRect(rnd() * 256, 0, 6 + rnd() * 26, 256); } g.fillStyle = 'rgba(15,15,16,.5)'; g.fillRect(0, 127, 256, 1.5); g.fillRect(127, 0, 1.5, 256);
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; }
+  function paintName(num, side) { // 16 m across by 32 m along, the letter nearer the threshold and the number beyond it, read by a pilot coming in
+    var c = document.createElement('canvas'); c.width = 256; c.height = 512; var g = c.getContext('2d'); g.fillStyle = '#f4f4f0'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = 'bold 200px Arial, Helvetica, sans-serif';
+    g.save(); g.translate(128, 512 - 15 * 16); g.scale(0.6, 1); g.fillText(num, 0, 0); g.restore(); g.save(); g.translate(128, 512); g.scale(0.6, 1); g.fillText(side, 0, 0); g.restore();
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+  function makeStrips() { var out = [], missing = 0; if (!asphalt) asphalt = paintAsphalt();
+    STRIPS.forEach(function (st) { var ox = st.a[1] * D * KX, oy = st.a[0] * D * R, ex = st.b[1] * D * KX - ox, ey = st.b[0] * D * R - oy, L = Math.hypot(ex, ey), ax = ex / L, ay = ey / L, nx = ay, ny = -ax, HW = 30.5;
+      // a point s metres along from the first threshold and c metres to the right, on the land
+      function P(s2, c, lift) { var x = ax * s2 + nx * c, y = ay * s2 + ny * c, h = heightAt((oy + y) / R, (ox + x) / KX, HZ); if (h === undefined || h === null) { missing++; h = RW.elev; } return [x, y, h + (lift || 0.35)]; }
+      function quad(v, p0, p1, p2, p3) { v.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]); }
+      // a painted band from s0 to s1 between c0 and c1, cut every 60 m so it follows the land
+      function band(v, s0, s1, c0, c1) { var lo = Math.min(s0, s1), hi = Math.max(s0, s1), a = lo; while (a < hi - 0.01) { var b = Math.min(hi, a + 60); quad(v, P(a, c0, 0.4), P(b, c0, 0.4), P(b, c1, 0.4), P(a, c1, 0.4)); a = b; } }
+      var slab = [], white = [], yellow = [], rubber = [], lights = [], s2, i, e;
+      for (s2 = -60; s2 < L + 60 - 0.01; s2 += 60) [[-HW, 0], [0, HW]].forEach(function (cc) { var a = P(s2, cc[0]), b = P(s2 + 60, cc[0]), c = P(s2 + 60, cc[1]), d = P(s2, cc[1]);
+        slab.push(a[0], a[1], a[2], cc[0] / 16, s2 / 16, b[0], b[1], b[2], cc[0] / 16, (s2 + 60) / 16, c[0], c[1], c[2], cc[1] / 16, (s2 + 60) / 16, a[0], a[1], a[2], cc[0] / 16, s2 / 16, c[0], c[1], c[2], cc[1] / 16, (s2 + 60) / 16, d[0], d[1], d[2], cc[1] / 16, s2 / 16); });
+      band(white, 0, L, -HW + 1.2, -HW + 2.1); band(white, 0, L, HW - 2.1, HW - 1.2);                       // the side stripes
+      for (s2 = 96; s2 < L - 96 - 30; s2 += 50) band(white, s2, s2 + 30, -0.45, 0.45);                       // the centre line
+      var names = [];
+      [0, 1].forEach(function (end) { function S2(v) { return end ? L - v : v; } var k = end ? -1 : 1;          // each end, seen from its own threshold
+        for (i = 0; i < 8; i++) { var c0 = 1.8 + i * 3.6; band(white, S2(6), S2(36), k * c0, k * (c0 + 1.8)); band(white, S2(6), S2(36), -k * c0, -k * (c0 + 1.8)); }          // the threshold's piano keys
+        band(white, S2(400), S2(460), 9, 19); band(white, S2(400), S2(460), -9, -19);                          // the aiming point
+        [[150, 3], [300, 3], [600, 2], [750, 1], [900, 1]].forEach(function (z) { for (i = 0; i < z[1]; i++) { var c1 = 9 + i * 3.3; band(white, S2(z[0]), S2(z[0] + 22.5), c1, c1 + 1.8); band(white, S2(z[0]), S2(z[0] + 22.5), -c1, -c1 - 1.8); } });          // the touchdown marks
+        for (i = 0; i < 2; i++) { var s0 = -60 + i * 30; [1, -1].forEach(function (sd) { quad(yellow, P(S2(s0 + 15), 0, 0.4), P(S2(s0 + 17), 0, 0.4), P(S2(s0 + 2), sd * HW, 0.4), P(S2(s0), sd * HW, 0.4)); }); }          // the arrows of the paved end before the threshold
+        for (i = 0; i < 9; i++) { var rc = 4 + ((i * 37) % 11), rs = 250 + ((i * 53) % 260); band(rubber, S2(rs), S2(rs + 160 + (i * 29) % 120), rc, rc + 0.8); band(rubber, S2(rs), S2(rs + 160 + (i * 29) % 120), -rc, -rc - 0.8); }          // tyre marks where planes touch down
+        var a0 = P(S2(46), -8 * k, 0.42), a1 = P(S2(78), -8 * k, 0.42), a2 = P(S2(78), 8 * k, 0.42), a3 = P(S2(46), 8 * k, 0.42);
+        names.push({ v: [a0[0], a0[1], a0[2], 0, 1, a1[0], a1[1], a1[2], 0, 0, a2[0], a2[1], a2[2], 1, 0, a0[0], a0[1], a0[2], 0, 1, a2[0], a2[1], a2[2], 1, 0, a3[0], a3[1], a3[2], 1, 1], num: st.ids[end * 2], side: st.ids[end * 2 + 1] });
+        function lamp(sv, c, col, up) { var q = P(S2(sv), c, up || 0.7); lights.push(q[0], q[1], q[2], col[0], col[1], col[2]); }
+        for (i = -9; i <= 9; i++) { lamp(0, i * 3.2, [0.25, 1, 0.4]); lamp(-2, i * 3.2, [1, 0.2, 0.15]); }   // green over the threshold for those landing, red for those running out of runway
+        for (i = 1; i <= 30; i++) { lamp(-i * 30, 0, [1, 0.97, 0.9], 1.2); lamp(-i * 30, 1.6, [1, 0.97, 0.9], 1.2); lamp(-i * 30, -1.6, [1, 0.97, 0.9], 1.2); if (i <= 9) { lamp(-i * 30, 9, [1, 0.25, 0.2], 1.2); lamp(-i * 30, -9, [1, 0.25, 0.2], 1.2); } }          // the approach lights, 900 m of them
+        for (i = -7; i <= 7; i++) if (Math.abs(i) > 1) lamp(-300, i * 3, [1, 0.97, 0.9], 1.2);                // and their crossbar
+      });
+      for (s2 = 60; s2 < L; s2 += 60) { e = s2 > L - 600 || s2 < 600 ? [1, 0.82, 0.3] : [1, 0.98, 0.92]; [1, -1].forEach(function (sd) { var q = P(s2, sd * (HW + 1.5), 0.7); lights.push(q[0], q[1], q[2], e[0], e[1], e[2]); }); }          // the edge lights, amber toward each end
+      for (s2 = 15; s2 < L; s2 += 30) { var q2 = P(s2, 0, 0.45); lights.push(q2[0], q2[1], q2[2], 0.95, 0.95, 0.9); }
+      function buf(a) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b: b, n: a.length }; }
+      out.push({ x: ox, y: oy, tint: st.tint, slab: buf(slab), white: buf(white), yellow: buf(yellow), rubber: buf(rubber), lights: buf(lights), L: L, ax: ax, ay: ay, nx: nx, ny: ny, elev: [P(0, 0, 0)[2], P(L, 0, 0)[2]],
+        names: names.map(function (nm) { var o = buf(nm.v); o.tex = paintName(nm.num, nm.side); return o; }) }); });
+    if (strips) strips.forEach(function (o) { [o.slab, o.white, o.yellow, o.rubber, o.lights].concat(o.names).forEach(function (q) { gl.deleteBuffer(q.b); if (q.tex) gl.deleteTexture(q.tex); }); });
+    strips = out; strips.whole = missing === 0; }
+  function drawStrips(v, vp, px, py, alt) {
+    var near = false, i, j; for (i = 0; i < STRIPS.length; i++) { var dx = STRIPS[i].a[1] * D * KX - px, dy = STRIPS[i].a[0] * D * R - py; if (dx * dx + dy * dy < 45000 * 45000) near = true; } if (!near) return;
+    if (!strips || (!strips.whole && v.now - stripsAt > 1500)) { stripsAt = v.now; makeStrips(); }
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    for (i = 0; i < strips.length; i++) { var o = strips[i], ox = o.x - px, oy = o.y - py;
+      gl.useProgram(pTex.p); gl.uniformMatrix4fv(pTex.uVP, false, vp); gl.uniform3f(pTex.uOff, ox, oy, -alt); gl.uniform3f(pTex.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pTex.uFog, 1 / fogDist); gl.uniform1i(pTex.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+      gl.enableVertexAttribArray(pTex.aPos); gl.enableVertexAttribArray(pTex.aUv); gl.uniform3f(pTex.uTint, o.tint[0], o.tint[1], o.tint[2]); gl.bindTexture(gl.TEXTURE_2D, asphalt); gl.bindBuffer(gl.ARRAY_BUFFER, o.slab.b);
+      gl.vertexAttribPointer(pTex.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pTex.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawArrays(gl.TRIANGLES, 0, o.slab.n / 5); gl.disableVertexAttribArray(pTex.aUv);
+      gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, vp); gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / fogDist); gl.uniform3f(pFlat.uOff, ox, oy, -alt); gl.enableVertexAttribArray(pFlat.aPos);
+      [[o.rubber, [0.05, 0.05, 0.06, 0.3]], [o.white, [0.93, 0.93, 0.9, 1]], [o.yellow, [0.95, 0.76, 0.1, 1]]].forEach(function (q) { gl.uniform4f(pFlat.uCol, q[1][0], q[1][1], q[1][2], q[1][3]); gl.bindBuffer(gl.ARRAY_BUFFER, q[0].b); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, q[0].n / 3); });
+      gl.useProgram(pTex.p); gl.enableVertexAttribArray(pTex.aUv); gl.uniform3f(pTex.uTint, 1, 1, 1);
+      for (j = 0; j < o.names.length; j++) { gl.bindTexture(gl.TEXTURE_2D, o.names[j].tex); gl.bindBuffer(gl.ARRAY_BUFFER, o.names[j].b); gl.vertexAttribPointer(pTex.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pTex.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+      gl.disableVertexAttribArray(pTex.aUv); }
+    // the lights, and beside each touchdown point four that show red or white by how steeply the plane is coming down to them
+    var pv = []; for (i = 0; i < strips.length; i++) { var st = strips[i]; [0, 1].forEach(function (end) { var sv = end ? st.L - 420 : 420, k = end ? -1 : 1, bx = st.ax * sv, by = st.ay * sv, z = st.elev[end] + 1, ddx = st.x + bx - px, ddy = st.y + by - py, ang = Math.atan2(alt - z, Math.hypot(ddx, ddy)) / D;
+        for (j = 0; j < 4; j++) { var c = -k * (HWL + 15 + j * 9), wh = ang > [3.5, 3.17, 2.83, 2.5][j]; pv.push(st.x - strips[0].x + bx + st.nx * c, st.y - strips[0].y + by + st.ny * c, z, 1, wh ? 1 : 0.12, wh ? 1 : 0.1); } }); }
+    if (!papiBuf) papiBuf = gl.createBuffer(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.uniformMatrix4fv(pDot.uVP, false, vp); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol);
+    for (i = 0; i <= strips.length; i++) { var last = i === strips.length, src = last ? strips[0] : strips[i]; gl.uniform3f(pDot.uOff, src.x - px, src.y - py, -alt); gl.uniform1f(pDot.uSize, (last ? 5200 : 3400) * cv.height / 720);
+      if (last) { gl.bindBuffer(gl.ARRAY_BUFFER, papiBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pv), gl.DYNAMIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, src.lights.b);
+      gl.vertexAttribPointer(pDot.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pDot.aCol, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.POINTS, 0, last ? pv.length / 6 : src.lights.n / 6); }
+    gl.disableVertexAttribArray(pDot.aCol); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
+  }
+  var HWL = 30.5;
+
   /* ---- Amman's tall buildings: each outline from OpenStreetMap raised to its height, standing on the land's own height ---- */
   function ears(q) { // cut a simple outline into triangles
     var n = q.length, a = 0, i, idx = [], out = []; for (i = 0; i < n; i++) { a += q[i][0] * q[(i + 1) % n][1] - q[(i + 1) % n][0] * q[i][1]; idx.push(i); } if (a < 0) idx.reverse();
@@ -197,6 +273,7 @@
         gl.uniform3f(pLand.uOff, t.ox - px, t.oy - py, -s.alt); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf);
         gl.vertexAttribPointer(pLand.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pLand.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawElements(gl.TRIANGLES, index.n, gl.UNSIGNED_SHORT, 0); drawn++; } }
     gl.disableVertexAttribArray(pLand.aUv);
+    try { drawStrips(v, mul(perspective(fovy, aspect, 1.5, 60000), view), px, py, s.alt); } catch (e) { S.error('runway: ' + e.message); }
     // the tall buildings, over the land
     if (towers) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(pTower.p); gl.uniformMatrix4fv(pTower.uVP, false, mul(perspective(fovy, aspect, 8, 60000), view)); gl.uniform3f(pTower.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pTower.uFog, 1 / fogDist);
       gl.enableVertexAttribArray(pTower.aPos); gl.enableVertexAttribArray(pTower.aNor);

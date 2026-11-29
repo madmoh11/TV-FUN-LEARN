@@ -4,7 +4,10 @@ Input: an Overpass API export of buildings with a height or a count of floors (O
   way["building"]["height"](31.85,35.78,32.05,36.02); ... out tags geom;
 The ground under each one is read from the same terrain tiles the simulator draws, so the towers stand on its land.
 
-  python3 tools/make_towers.py amman.json
+  python3 tools/make_towers.py amman.json [airport.json]
+
+The optional second export holds the airport's own buildings (aeroway=terminal|hangar|tower, storage tanks), which
+rarely carry a height: each kind is given a plausible one.
 """
 import io, json, math, re, sys, urllib.request
 from PIL import Image
@@ -38,10 +41,19 @@ def rings(e):
     if e['type'] == 'way': return [e.get('geometry', [])]
     return [m['geometry'] for m in e.get('members', []) if m.get('role') == 'outer' and m.get('geometry')]
 
+AIRPORT = {'terminal': 22.0, 'hangar': 14.0, 'tower': 48.0}
+
+def airport(t):
+    if t.get('building') == 'roof': return 0
+    if t.get('man_made') == 'storage_tank': return 12.0
+    return AIRPORT.get(t.get('aeroway'), 0)
+
 out = []
-for e in json.load(open(sys.argv[1]))['elements']:
-    t = e.get('tags', {}); h = height(t)
-    if h < MIN_H: continue
+todo = [(e, height(e.get('tags', {}))) for e in json.load(open(sys.argv[1]))['elements']]
+if len(sys.argv) > 2: todo += [(e, airport(e.get('tags', {}))) for e in json.load(open(sys.argv[2]))['elements']]
+for e, h in todo:
+    t = e.get('tags', {})
+    if h < (MIN_H if not t.get('aeroway') and t.get('man_made') != 'storage_tank' else 1): continue
     for ring in rings(e):
         p = [[round(q['lat'], 6), round(q['lon'], 6)] for q in ring]
         if len(p) > 1 and p[0] == p[-1]: p.pop()

@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.56
+
+Flight simulator, on the pictured ground (the light engine):
+
+- **Queen Alia's two runways are drawn, not photographed.** Each lies exactly where the real one is, with a dark
+  surface and every painted mark as sharp at the wheels as from the air: the threshold's piano keys, the number and
+  letter at each end (08L, 26R, 08R, 26L), the centre line, the aiming point, the touchdown marks, the side stripes,
+  yellow arrows on the paved ends and tyre marks where planes land.
+- **Runway lights.** White edge lights turning amber toward the ends, centre-line lights, green and red rows at the
+  thresholds, 900 m of approach lights with a crossbar, and four lights beside each touchdown point that turn from
+  white to red as the plane sinks below the right path.
+- **The airport's buildings** stand up as blocks: the terminal, the control tower, the hangars and the fuel tanks.
+
 ## 3.55
 
 - Flight simulator: **Amman's towers stand up.** About forty of the city's tall buildings (30 m and over: the Abdali
