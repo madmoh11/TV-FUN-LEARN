@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.55
+
+- Flight simulator: **Amman's towers stand up.** About forty of the city's tall buildings (30 m and over: the Abdali
+  towers, Jordan Gate, the big hotels and more) are raised from the ground as solid blocks of their real outline and
+  height, banded floor by floor, on TVs and computers that show the pictured ground without Google's 3D city. Outlines
+  and heights come from OpenStreetMap, built into the app by `tools/make_towers.py`, so they need no key.
+
 ## 3.54
 
 Flight simulator:

@@ -72,6 +72,10 @@
     if (conf.ion) try { useTiles(await within(C.Cesium3DTileset.fromIonAssetId(2275207, tileOpts), 20000), 'google'); note = ''; return; } catch (e) { note = T.badkey; keyErr += ' ion ' + (e && (e.statusCode || e.message) || e); }
     if (!conf.g && !conf.ion) note = T.nokey;
     await ground();
+    // with no photographed city, Amman's tall buildings stand as plain blocks on the land, from OpenStreetMap's outlines and heights
+    fetch('towers.json').then(function (r) { return r.json(); }).then(function (j) { var tints = ['#8fa3b8', '#a3abb5', '#7d92a3', '#b5afa3', '#6f8499'];
+      j.b.forEach(function (b, i) { var flat = []; b.p.forEach(function (c) { flat.push(c[1], c[0]); });
+        viewer.entities.add({ polygon: { hierarchy: C.Cartesian3.fromDegreesArray(flat), height: 0, heightReference: C.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: b.h, extrudedHeightReference: C.HeightReference.RELATIVE_TO_GROUND, material: C.Color.fromCssColorString(tints[i % tints.length]), outline: false } }); }); }).catch(function () {});
   }
 
   /* ---- the plane ---- */

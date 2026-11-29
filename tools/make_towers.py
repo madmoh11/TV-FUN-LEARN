@@ -1,0 +1,53 @@
+"""Builds app/src/main/assets/fly/towers.json: the outlines and heights of Amman's tall buildings.
+
+Input: an Overpass API export of buildings with a height or a count of floors (OpenStreetMap, ODbL), e.g.
+  way["building"]["height"](31.85,35.78,32.05,36.02); ... out tags geom;
+The ground under each one is read from the same terrain tiles the simulator draws, so the towers stand on its land.
+
+  python3 tools/make_towers.py amman.json
+"""
+import io, json, math, re, sys, urllib.request
+from PIL import Image
+
+MIN_H, FLOOR, Z = 30.0, 3.4, 13
+tiles = {}
+
+def num(s):
+    m = re.match(r'\s*(\d+(?:\.\d+)?)', s or '')
+    return float(m.group(1)) if m else None
+
+def height(t):
+    h, lv = num(t.get('height')), num(t.get('building:levels'))
+    if h and lv and h > lv * 5 + 10: h = None          # a height that its own floor count contradicts
+    if not h and lv: h = lv * FLOOR
+    if t.get('building') in ('house', 'detached'): return 0
+    return h or 0
+
+def ground(lat, lon):
+    n = 2 ** Z; fx = (lon + 180) / 360 * n
+    fy = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
+    k = (int(fx), int(fy))
+    if k not in tiles:
+        url = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/%d/%d/%d.png' % (Z, k[0], k[1])
+        req = urllib.request.Request(url, headers={'User-Agent': 'map-data-fetch/1.0'})
+        tiles[k] = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=60).read())).convert('RGB')
+    r, g, b = tiles[k].getpixel((min(255, int((fx - k[0]) * 256)), min(255, int((fy - k[1]) * 256))))
+    return r * 256 + g + b / 256 - 32768
+
+def rings(e):
+    if e['type'] == 'way': return [e.get('geometry', [])]
+    return [m['geometry'] for m in e.get('members', []) if m.get('role') == 'outer' and m.get('geometry')]
+
+out = []
+for e in json.load(open(sys.argv[1]))['elements']:
+    t = e.get('tags', {}); h = height(t)
+    if h < MIN_H: continue
+    for ring in rings(e):
+        p = [[round(q['lat'], 6), round(q['lon'], 6)] for q in ring]
+        if len(p) > 1 and p[0] == p[-1]: p.pop()
+        if len(p) < 3: continue
+        base = min(ground(a, b) for a, b in p)
+        out.append({'n': t.get('name:en') or t.get('name') or '', 'h': round(h, 1), 'e': round(base - 2, 1), 'p': p})
+out.sort(key=lambda b: -b['h'])
+json.dump({'src': 'OpenStreetMap contributors, ODbL', 'b': out}, open('app/src/main/assets/fly/towers.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+print(len(out), 'buildings;', ', '.join('%s %d m' % (b['n'], b['h']) for b in out[:8]))

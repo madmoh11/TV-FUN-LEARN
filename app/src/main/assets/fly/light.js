@@ -29,7 +29,7 @@
   }
   var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
   var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane, pCloud;
+  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
@@ -41,6 +41,9 @@
       'uniform sampler2D uTex; uniform vec3 uHaze; uniform float uCover; uniform float uFog; varying vec2 vUv; varying vec3 vKm;\nvoid main(){ float fog = 1.0 - exp(-length(vKm) * uFog); float a = clamp((texture2D(uTex, vUv).a + texture2D(uTex, vUv * 2.7).a * 0.5 - (1.45 - uCover * 1.45)) * 2.2, 0.0, 0.92); gl_FragColor = vec4(mix(vec3(0.97), uHaze, fog * 0.8), a * (1.0 - fog * 0.9)); }');
     pPlane = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform mat4 uM; uniform float uFlat; varying float vL;\nvoid main(){ vec3 n = normalize((uM * vec4(aNor, 0.0)).xyz); vL = 0.52 + 0.48 * max(dot(n, vec3(0.35, -0.45, 0.82)), 0.0) + 0.1 * max(-n.z, 0.0); gl_Position = uVP * (uM * vec4(aPos, 1.0)); if (uFlat > 0.5) gl_Position.z = -0.999 * gl_Position.w; }',
       'uniform vec3 uCol; varying float vL;\nvoid main(){ gl_FragColor = vec4(uCol * vL, 1.0); }');
+    // tall buildings: plain walls banded floor by floor, lit from one side, fading into the haze
+    pTower = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying float vL; varying float vZ; varying float vWall; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vL = 0.5 + 0.5 * max(dot(aNor, vec3(0.35, -0.45, 0.82)), 0.0) + 0.14 * max(dot(aNor, vec3(-0.6, 0.6, 0.0)), 0.0); vZ = aPos.z / 3.6; vWall = 1.0 - abs(aNor.z); gl_Position = uVP * vec4(p, 1.0); }',
+      'uniform vec3 uCol; uniform vec3 uHaze; varying float vL; varying float vZ; varying float vWall; varying float vFog;\nvoid main(){ float band = 1.0 - 0.3 * vWall * step(0.42, fract(vZ)); gl_FragColor = vec4(mix(uCol * vL * band, uHaze, vFog), 1.0); }');
   } catch (e) { S.say(T.nogl + ' ' + e.message); S.tell('err|render|light ' + ('' + e.message).slice(0, 150)); return; }
 
   /* ---- small matrix helpers (column-major, as WebGL wants) ---- */
@@ -131,6 +134,22 @@
       parts.push({ b: b, n: n, col: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), gear: node.name === 'gear', two: !!m.doubleSided }); }); });
   }).catch(function (e) { S.error('plane: ' + e.message); });
 
+  /* ---- Amman's tall buildings: each outline from OpenStreetMap raised to its height, standing on the land's own height ---- */
+  function ears(q) { // cut a simple outline into triangles
+    var n = q.length, a = 0, i, idx = [], out = []; for (i = 0; i < n; i++) { a += q[i][0] * q[(i + 1) % n][1] - q[(i + 1) % n][0] * q[i][1]; idx.push(i); } if (a < 0) idx.reverse();
+    function side(p, b, c) { return (b[0] - p[0]) * (c[1] - p[1]) - (b[1] - p[1]) * (c[0] - p[0]); } var guard = 0;
+    while (idx.length > 3 && guard++ < 2000) { var cut = false; for (i = 0; i < idx.length; i++) { var i0 = idx[(i + idx.length - 1) % idx.length], i1 = idx[i], i2 = idx[(i + 1) % idx.length], A = q[i0], B = q[i1], C2 = q[i2];
+        if (side(A, B, C2) <= 0) continue; var inside = false; for (var j = 0; j < idx.length && !inside; j++) { var k = idx[j]; if (k === i0 || k === i1 || k === i2) continue; var P = q[k]; if (side(A, B, P) >= 0 && side(B, C2, P) >= 0 && side(C2, A, P) >= 0) inside = true; }
+        if (inside) continue; out.push(A, B, C2); idx.splice(i, 1); cut = true; break; } if (!cut) break; }
+    if (idx.length >= 3) for (i = 1; i < idx.length - 1; i++) out.push(q[idx[0]], q[idx[i]], q[idx[i + 1]]); return out; }
+  fetch('towers.json').then(function (r) { return r.json(); }).then(function (j) { var list = [], tints = [[0.5, 0.6, 0.7], [0.62, 0.66, 0.7], [0.46, 0.55, 0.62], [0.7, 0.68, 0.62], [0.4, 0.5, 0.6]];
+    j.b.forEach(function (b, bi) { var ox = b.p[0][1] * D * KX, oy = b.p[0][0] * D * R, q = b.p.map(function (c) { return [c[1] * D * KX - ox, c[0] * D * R - oy]; }), v = [], top = b.h + 2, n = q.length, i;
+      for (i = 0; i < n; i++) { var a = q[i], c = q[(i + 1) % n], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
+        v.push(a[0], a[1], 0, nx, ny, 0, c[0], c[1], 0, nx, ny, 0, c[0], c[1], top, nx, ny, 0, a[0], a[1], 0, nx, ny, 0, c[0], c[1], top, nx, ny, 0, a[0], a[1], top, nx, ny, 0); }
+      ears(q).forEach(function (c) { v.push(c[0], c[1], top, 0, 0, 1); });
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); list.push({ b: buf, n: v.length / 6, x: ox, y: oy, e: b.e, col: tints[bi % tints.length] }); });
+    towers = list; }).catch(function (e) { S.error('towers: ' + e.message); });
+
   /* ---- the approach lines: a flat green ribbon down each three-degree path ---- */
   var ribbon = gl.createBuffer(), ribbonAt = null;
   function ribbons() { var v = [], base = RW.elev; [[300, -1], [3360, 1]].forEach(function (e) { var a = onLine(e[0]), b = onLine(e[0] + e[1] * 10000), ax = a[1] * D * KX, ay = a[0] * D * R, bx = b[1] * D * KX, by = b[0] * D * R;
@@ -178,6 +197,12 @@
         gl.uniform3f(pLand.uOff, t.ox - px, t.oy - py, -s.alt); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf);
         gl.vertexAttribPointer(pLand.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pLand.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawElements(gl.TRIANGLES, index.n, gl.UNSIGNED_SHORT, 0); drawn++; } }
     gl.disableVertexAttribArray(pLand.aUv);
+    // the tall buildings, over the land
+    if (towers) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(pTower.p); gl.uniformMatrix4fv(pTower.uVP, false, mul(perspective(fovy, aspect, 8, 60000), view)); gl.uniform3f(pTower.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pTower.uFog, 1 / fogDist);
+      gl.enableVertexAttribArray(pTower.aPos); gl.enableVertexAttribArray(pTower.aNor);
+      for (i = 0; i < towers.length; i++) { var tw = towers[i], tdx = tw.x - px, tdy = tw.y - py; if (tdx * tdx + tdy * tdy > 2.5e9) continue; gl.uniform3f(pTower.uOff, tdx, tdy, tw.e - s.alt); gl.uniform3f(pTower.uCol, tw.col[0], tw.col[1], tw.col[2]);
+        gl.bindBuffer(gl.ARRAY_BUFFER, tw.b); gl.vertexAttribPointer(pTower.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pTower.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, tw.n); }
+      gl.disableVertexAttribArray(pTower.aNor); }
     // the plane's shadow on the ground when it is low: the plane itself, laid flat along the sun's rays. Every pixel of it is darkened once only.
     if (parts.length && v.ground != null && s.alt - v.ground < 450) { var gz = v.ground - s.alt + 0.5, sx = 0.35 / 0.82, sy = -0.45 / 0.82, fade = F.clamp(1 - (s.alt - v.ground - 30) / 420, 0, 1);
       var ch2 = Math.cos(s.hdg), sh2 = Math.sin(s.hdg), cp2 = Math.cos(s.show), sp2 = Math.sin(s.show), f2 = [sh2 * cp2, ch2 * cp2, sp2], r02 = [ch2, -sh2, 0], u02 = cross(r02, f2), cr2 = Math.cos(s.roll), sr2 = Math.sin(s.roll);
