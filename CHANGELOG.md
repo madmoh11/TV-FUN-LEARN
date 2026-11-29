@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.54
+
+Flight simulator:
+
+- **A moving map.** A round map of real streets and place names with the plane at its centre, always nose up, so what
+  is ahead on the map is ahead of the plane. The rim carries north, east, south and west, a label reads the heading in
+  degrees and words, a dashed line shows where the wind is really taking the plane, and the runway, the places of the
+  list and other aircraft are marked. Small, large or hidden: a map button on the phone, the M key, or the remote's list.
+  In the cockpit it sits in the panel where the compass was.
+- **The cockpit's windows** are now two front panes meeting at an angle on a centre post, with a smaller window at each
+  side, as on a real airliner.
+
 ## 3.53
 
 Flight simulator:

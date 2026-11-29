@@ -10,9 +10,9 @@
   var conf = {}; try { conf = JSON.parse(L.conf()); } catch (e) {}
   var AR = conf.lang !== 'en', Q = F.clamp(conf.q == null ? 1 : conf.q | 0, 0, 3);          // 3 is the screen's own sharpness, for a computer
   var T = AR ? { kmh: 'كم/س', m: 'م', load: 'جاري تحميل عمّان…', stall: 'السرعة قليلة! زِد قوة المحرك', hard: 'هبوط قاسي!', ground: 'على الأرض', spots: 'إلى أين نطير؟', thr: 'المحرك',
-      nogl: 'هذا التلفزيون لا يدعم الرسم ثلاثي الأبعاد، فالمحاكي لا يعمل عليه.', google: 'عمّان ثلاثية الأبعاد', sat: 'صور الأقمار', light: 'صور الأقمار على تضاريس حقيقية', basic: 'خريطة بسيطة (لا يوجد إنترنت)', nokey: 'بدون مفتاح خرائط: أرض مصوّرة بلا مبانٍ', badkey: 'مفتاح الخرائط لم يعمل: أرض مصوّرة بلا مبانٍ', N: 'ش', E: 'ق', S: 'ج', W: 'غ', auto: 'توازن تلقائي', weak: 'التلفزيون ضعيف على المباني المجسّمة: رجعنا لصور الأقمار', gear: 'العجلات', flaps: 'القلّابات', brake: 'فرامل', rwy: 'المدرج', km: 'كم', soft: 'هبوط ناعم 👏', good: 'هبوط جيد 👍', firm: 'هبوط قاسٍ شوي', belly: 'هبوط بدون عجلات!', onrw: 'على المدرج ✅', offrw: 'خارج المدرج', nogear: 'نزّل العجلات!', close: '↩ كمّل الطيران', gearUp: 'ارفع العجلات', gearDn: 'نزّل العجلات', exit: 'اخرج من الطيران', wind: 'رياح من', dust: 'غبار، الرؤية', fogw: 'ضباب، الرؤية', rain: 'مطر، الرؤية', clear: 'الرؤية', cam: 'الكاميرا', cams: ['خلف الطائرة', 'قمرة القيادة', 'فوق الجناح', 'من الجنب'], agl: 'فوق الأرض', pull: 'تضاريس! اسحب لفوق', over: 'سرعة زائدة! ارفع القلّابات والعجلات', crash: 'تحطّمت 💥 نبدأ من جديد', best: 'أفضل', keysPc: 'الأسهم: التوجيه   •   W / S: المحرك   •   G عجلات   •   F قلّابات   •   B فرامل   •   C كاميرا   •   Enter: القائمة', keys: 'الأسهم: التوجيه   •   OK: القائمة (وفيها الكاميرات)   •   الصوت + −: المحرك   •   رجوع: خروج' }
+      nogl: 'هذا التلفزيون لا يدعم الرسم ثلاثي الأبعاد، فالمحاكي لا يعمل عليه.', google: 'عمّان ثلاثية الأبعاد', sat: 'صور الأقمار', light: 'صور الأقمار على تضاريس حقيقية', basic: 'خريطة بسيطة (لا يوجد إنترنت)', nokey: 'بدون مفتاح خرائط: أرض مصوّرة بلا مبانٍ', badkey: 'مفتاح الخرائط لم يعمل: أرض مصوّرة بلا مبانٍ', N: 'ش', E: 'ق', S: 'ج', W: 'غ', map: 'الخريطة', maps: ['صغيرة', 'كبيرة', 'مخفية'], dirs: ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'], auto: 'توازن تلقائي', weak: 'التلفزيون ضعيف على المباني المجسّمة: رجعنا لصور الأقمار', gear: 'العجلات', flaps: 'القلّابات', brake: 'فرامل', rwy: 'المدرج', km: 'كم', soft: 'هبوط ناعم 👏', good: 'هبوط جيد 👍', firm: 'هبوط قاسٍ شوي', belly: 'هبوط بدون عجلات!', onrw: 'على المدرج ✅', offrw: 'خارج المدرج', nogear: 'نزّل العجلات!', close: '↩ كمّل الطيران', gearUp: 'ارفع العجلات', gearDn: 'نزّل العجلات', exit: 'اخرج من الطيران', wind: 'رياح من', dust: 'غبار، الرؤية', fogw: 'ضباب، الرؤية', rain: 'مطر، الرؤية', clear: 'الرؤية', cam: 'الكاميرا', cams: ['خلف الطائرة', 'قمرة القيادة', 'فوق الجناح', 'من الجنب'], agl: 'فوق الأرض', pull: 'تضاريس! اسحب لفوق', over: 'سرعة زائدة! ارفع القلّابات والعجلات', crash: 'تحطّمت 💥 نبدأ من جديد', best: 'أفضل', keysPc: 'الأسهم: التوجيه   •   W / S: المحرك   •   G عجلات   •   F قلّابات   •   B فرامل   •   C كاميرا   •   Enter: القائمة', keys: 'الأسهم: التوجيه   •   OK: القائمة (وفيها الكاميرات)   •   الصوت + −: المحرك   •   رجوع: خروج' }
     : { kmh: 'km/h', m: 'm', load: 'Loading Amman…', stall: 'Too slow! Add power', hard: 'Hard landing!', ground: 'On the ground', spots: 'Where to?', thr: 'Engine',
-      nogl: 'This TV cannot draw 3D, so the simulator does not run on it.', google: 'Amman in 3D', sat: 'Satellite pictures', light: 'Satellite pictures on real terrain', basic: 'Simple map (no internet)', nokey: 'No map key: pictured ground without buildings', badkey: 'The map key did not work: pictured ground without buildings', N: 'N', E: 'E', S: 'S', W: 'W', auto: 'Auto-level', weak: 'This TV is too weak for the 3D buildings: back to satellite pictures', gear: 'Wheels', flaps: 'Flaps', brake: 'Brakes', rwy: 'Runway', km: 'km', soft: 'A soft landing 👏', good: 'A good landing 👍', firm: 'A firm landing', belly: 'Landed with the wheels up!', onrw: 'on the runway ✅', offrw: 'off the runway', nogear: 'Wheels down!', close: '↩ Keep flying', gearUp: 'Wheels up', gearDn: 'Wheels down', exit: 'Leave the flight', wind: 'wind from', dust: 'dust, visibility', fogw: 'fog, visibility', rain: 'rain, visibility', clear: 'visibility', cam: 'Camera', cams: ['Behind the plane', 'Cockpit', 'Over the wing', 'Alongside'], agl: 'above ground', pull: 'Terrain! Pull up', over: 'Too fast! Raise the flaps and wheels', crash: 'Crashed 💥 starting again', best: 'best', keysPc: 'Arrows: steer   •   W / S: engine   •   G wheels   •   F flaps   •   B brakes   •   C camera   •   Enter: the list', keys: 'Arrows: steer   •   OK: the list   •   Volume + −: engine   •   Back: leave' };
+      nogl: 'This TV cannot draw 3D, so the simulator does not run on it.', google: 'Amman in 3D', sat: 'Satellite pictures', light: 'Satellite pictures on real terrain', basic: 'Simple map (no internet)', nokey: 'No map key: pictured ground without buildings', badkey: 'The map key did not work: pictured ground without buildings', N: 'N', E: 'E', S: 'S', W: 'W', map: 'Map', maps: ['small', 'large', 'off'], dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], auto: 'Auto-level', weak: 'This TV is too weak for the 3D buildings: back to satellite pictures', gear: 'Wheels', flaps: 'Flaps', brake: 'Brakes', rwy: 'Runway', km: 'km', soft: 'A soft landing 👏', good: 'A good landing 👍', firm: 'A firm landing', belly: 'Landed with the wheels up!', onrw: 'on the runway ✅', offrw: 'off the runway', nogear: 'Wheels down!', close: '↩ Keep flying', gearUp: 'Wheels up', gearDn: 'Wheels down', exit: 'Leave the flight', wind: 'wind from', dust: 'dust, visibility', fogw: 'fog, visibility', rain: 'rain, visibility', clear: 'visibility', cam: 'Camera', cams: ['Behind the plane', 'Cockpit', 'Over the wing', 'Alongside'], agl: 'above ground', pull: 'Terrain! Pull up', over: 'Too fast! Raise the flaps and wheels', crash: 'Crashed 💥 starting again', best: 'best', keysPc: 'Arrows: steer   •   W / S: engine   •   G wheels   •   F flaps   •   B brakes   •   C camera   •   Enter: the list', keys: 'Arrows: steer   •   OK: the list   •   Volume + −: engine   •   Back: leave' };
   /* The places of the quick-jump list. elev is the height of the land there above the sea. */
   var SPOTS = [
     { ar: 'مطار الملكة علياء: الإقلاع', en: 'Queen Alia airport: take-off', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, land: true },
@@ -59,6 +59,7 @@
   var gpwsSaid = 0;
   /** A few words said aloud, where the screen's browser has a voice. */
   function voice(t) { try { if (!sndOn || !window.speechSynthesis || (speaking() && /^\d+$/.test(t))) return; var u = new SpeechSynthesisUtterance(t); u.lang = AR ? 'ar-SA' : 'en-US'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  var mapMode = 0, mapSeq = '0', mapCv = null, mapAt = 0, tiles = {}, tileN = 0;          // the moving map: small, large or hidden
   var lowK = 0, camMode = 0, camSeq = '0', CAMS = 4;          // behind the plane, in the cockpit, over the wing, from the side
   function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function unit3(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
@@ -109,12 +110,12 @@
   var kbrake = false, klevel = false, phone = false;
   function items() { var a = [{ t: T.close, f: function () {} }, { t: '⚖️ ' + T.auto, f: function () { klevel = true; } },
       { t: '🛞 ' + (s.gearWant > 0.5 ? T.gearUp : T.gearDn), f: function () { kgear = !(s.gearWant > 0.5); } }, { t: '🪽 ' + T.flaps + ' ' + (s.flaps + 1) % 3, f: function () { kflap = (s.flaps + 1) % 3; } },
-      { t: '🛑 ' + T.brake + (kbrake ? ' ✓' : ''), f: function () { kbrake = !kbrake; } }, { t: '📷 ' + T.cam + ': ' + T.cams[(camMode + 1) % CAMS], f: nextCam }];
+      { t: '🛑 ' + T.brake + (kbrake ? ' ✓' : ''), f: function () { kbrake = !kbrake; } }, { t: '📷 ' + T.cam + ': ' + T.cams[(camMode + 1) % CAMS], f: nextCam }, { t: '🗺️ ' + T.map + ': ' + T.maps[(mapMode + 1) % 3], f: function () { mapMode = (mapMode + 1) % 3; } }];
     SPOTS.forEach(function (p, i) { a.push({ t: '📍 ' + (AR ? p.ar : p.en), f: function () { go(i); kgear = kflap = null; kbrake = false; } }); });
     a.push({ t: '✕ ' + T.exit, f: function () { try { L.quit && L.quit(); } catch (e) {} } }); return a; }
   function key(k, down) {
     if (!down) { delete keys[k]; return; }
-    if (!keys[k] && s) { if (k === 'c') nextCam(); if (k === 'g') kgear = !(s.gearWant > 0.5); if (k === 'f') kflap = (s.flaps + 1) % 3; }
+    if (!keys[k] && s) { if (k === 'c') nextCam(); if (k === 'm') mapMode = (mapMode + 1) % 3; if (k === 'g') kgear = !(s.gearWant > 0.5); if (k === 'f') kflap = (s.flaps + 1) % 3; }
     keys[k] = 1; audio();
     if (menu) { var n = items().length; if (k === 'ArrowDown') menuAt = (menuAt + 1) % n; else if (k === 'ArrowUp') menuAt = (menuAt + n - 1) % n; else if (k === 'Enter') { var it = items()[menuAt]; menu = false; if (it) it.f(); } showMenu(); }
     else if (k === 'Enter') { menu = true; menuAt = 1; showMenu(); }
@@ -142,6 +143,7 @@
     if (p[3] !== lvlSeq) { lvlSeq = p[3]; inp.level = true; }
     if (p[4] !== goSeq) { goSeq = p[4]; go(+p[5]); menu = false; showMenu(); kgear = kflap = null; inp.gear = inp.flaps = null; }
     var m = p[6] === '1'; if (p[8] === '1' && m !== menu) { menu = m; menuAt = 6 + spot; showMenu(); }
+    if (p[14] !== undefined && p[14] !== mapSeq) { if (mapSeq !== '0' || p[14] !== '0') mapMode = (mapMode + 1) % 3; mapSeq = p[14]; }
     if (p[13] !== undefined && p[13] !== camSeq) { if (camSeq !== '0' || p[13] !== '0') nextCam(); camSeq = p[13]; }
     return inp;
   }
@@ -194,6 +196,43 @@
   /* ---- the instruments, drawn over the picture ---- */
   function box(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   /* ---- the cockpit, drawn after the one in the Children's Museum's airliner: a dark shield with a row of lit square buttons, slim window posts, and a panel of round dials ---- */
+  /* The moving map: real streets and place names under a plane that always points up the screen, so what is ahead on
+     the map is ahead of the nose. The rim carries the compass; a gold line shows where the plane is really going. */
+  var MAPURL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/';
+  function tile(z, x, y) { var k = z + '/' + y + '/' + x, t = tiles[k]; if (t) { t.used = performance.now(); return t.ok ? t.img : null; }
+    if (tileN > 90) { var old = null, ok2; for (ok2 in tiles) if (!old || tiles[ok2].used < tiles[old].used) old = ok2; delete tiles[old]; tileN--; }
+    t = tiles[k] = { img: new Image(), ok: false, used: performance.now() }; tileN++; t.img.onload = function () { t.ok = true; }; t.img.src = MAPURL + k; return null; }
+  function mapPaint(R, u, now) {
+    var d = Math.ceil(R * 2); if (!mapCv) mapCv = document.createElement('canvas'); if (mapCv.width !== d) { mapCv.width = d; mapCv.height = d; }
+    var g = mapCv.getContext('2d'), agl = groundH == null ? 2000 : s.alt - groundH, z = agl < 500 && s.v < 130 ? 13 : s.v > 170 ? 10 : 11, n = Math.pow(2, z) * 256;
+    var px = (s.lon / D + 180) / 360 * n, py = (1 - Math.log(Math.tan(s.lat) + 1 / Math.cos(s.lat)) / Math.PI) / 2 * n, k = Math.max(1, R / 170);          // screen pixels per map pixel
+    function at(lat, lon) { return [((lon / D + 180) / 360 * n - px) * k, ((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n - py) * k]; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, d, d); g.save(); g.beginPath(); g.arc(R, R, R - 1, 0, 7); g.clip(); g.fillStyle = '#e9e5dc'; g.fillRect(0, 0, d, d);
+    g.translate(R, R); g.rotate(-s.hdg); var span = R / k, x0 = Math.floor((px - span) / 256), x1 = Math.floor((px + span) / 256), y0 = Math.floor((py - span) / 256), y1 = Math.floor((py + span) / 256), tx, ty, im;
+    for (ty = y0; ty <= y1; ty++) for (tx = x0; tx <= x1; tx++) { im = tile(z, tx, ty); if (im) g.drawImage(im, (tx * 256 - px) * k, (ty * 256 - py) * k, 256 * k + 0.6, 256 * k + 0.6); }
+    // the runway, the places of the list and the other aircraft
+    var a = at(RW.lat1 * D, RW.lon1 * D), b = at(RW.lat2 * D, RW.lon2 * D); g.strokeStyle = '#1d2733'; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.font = 'bold ' + Math.round(11 * u) + 'px L, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    for (var i = 1; i < SPOTS.length - 1; i++) { var q = at(SPOTS[i].lat * D, SPOTS[i].lon * D); if (Math.hypot(q[0], q[1]) > R) continue; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(q[0], q[1], 4.5 * u, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.stroke(); }
+    for (var oi = 0; oi < others.length; oi++) { var op = otherAt(others[oi], now), o = at(op[0], op[1]); if (Math.hypot(o[0], o[1]) > R) continue; g.save(); g.translate(o[0], o[1]); g.rotate(others[oi].trk); g.fillStyle = '#0b63c5'; g.beginPath(); g.moveTo(0, -7 * u); g.lineTo(5 * u, 6 * u); g.lineTo(-5 * u, 6 * u); g.fill(); g.restore(); }
+    g.restore(); g.save(); g.beginPath(); g.arc(R, R, R - 1, 0, 7); g.clip();
+    // where the plane is really going, when the wind pushes it off its nose
+    if (s.track != null && s.gs > 20) { g.save(); g.translate(R, R); g.rotate(s.track - s.hdg); g.strokeStyle = '#d4a017'; g.lineWidth = 2.5 * u; g.setLineDash([7 * u, 5 * u]); g.beginPath(); g.moveTo(0, -16 * u); g.lineTo(0, -R); g.stroke(); g.restore(); }
+    // the plane, always nose up
+    g.translate(R, R); var w = 11 * u; g.fillStyle = '#16202b'; g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(0, -w * 1.5); g.lineTo(w * 0.28, -w * 0.4); g.lineTo(w * 1.3, w * 0.35); g.lineTo(w * 1.3, w * 0.7); g.lineTo(w * 0.28, w * 0.35); g.lineTo(w * 0.2, w * 1.1); g.lineTo(w * 0.6, w * 1.45); g.lineTo(w * 0.6, w * 1.7); g.lineTo(0, w * 1.45);
+    g.lineTo(-w * 0.6, w * 1.7); g.lineTo(-w * 0.6, w * 1.45); g.lineTo(-w * 0.2, w * 1.1); g.lineTo(-w * 0.28, w * 0.35); g.lineTo(-w * 1.3, w * 0.7); g.lineTo(-w * 1.3, w * 0.35); g.lineTo(-w * 0.28, -w * 0.4); g.closePath(); g.stroke(); g.fill(); g.restore();
+    mapCv.kmR = span * 40075 * Math.cos(s.lat) / n;          // how many km the circle's radius covers
+  }
+  function navMap(g, cx, cy, R, u, gold, now) {
+    if (!mapCv || now - mapAt > 110 || mapCv.width !== Math.ceil(R * 2)) { mapAt = now; try { mapPaint(R, u, now); } catch (e) { return; } }
+    g.drawImage(mapCv, cx - R, cy - R); g.strokeStyle = '#1b2230'; g.lineWidth = 9 * u; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5 * u; g.beginPath(); g.arc(cx, cy, R + 4.5 * u, 0, 7); g.stroke();
+    g.save(); g.translate(cx, cy); g.rotate(-s.hdg); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold ' + Math.round(13 * u) + 'px L, sans-serif';
+    for (var q = 0; q < 4; q++) { g.save(); g.rotate(q * 90 * D); g.fillStyle = '#1b2230'; g.beginPath(); g.arc(0, -R, 10 * u, 0, 7); g.fill(); g.fillStyle = q ? '#fff' : '#ff6b5e'; g.fillText([T.N, T.E, T.S, T.W][q], 0, -R + 1 * u); g.restore(); }
+    g.restore(); g.fillStyle = gold; g.beginPath(); g.moveTo(cx, cy - R + 8 * u); g.lineTo(cx - 6 * u, cy - R - 3 * u); g.lineTo(cx + 6 * u, cy - R - 3 * u); g.fill();
+    var hd = ((s.hdg / D) % 360 + 360) % 360, names = T.dirs, txt = ('00' + Math.round(hd) % 360).slice(-3) + '°  ' + names[Math.round(hd / 45) % 8];
+    g.font = 'bold ' + Math.round(14 * u) + 'px L, sans-serif'; g.textAlign = 'center'; var tw = g.measureText(txt).width + 16 * u; g.fillStyle = 'rgba(8,16,36,.82)'; g.fillRect(cx - tw / 2, cy + R - 30 * u, tw, 22 * u); g.fillStyle = '#fff'; g.fillText(txt, cx, cy + R - 18 * u);
+    g.font = Math.round(10 * u) + 'px L, sans-serif'; g.textAlign = 'center'; var st = (mapCv.kmR < 10 ? mapCv.kmR.toFixed(1) : Math.round(mapCv.kmR)) + ' ' + T.km + ' · Esri', sw = g.measureText(st).width + 8 * u; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(cx - sw / 2, cy - R * 0.66 - 7 * u, sw, 14 * u); g.fillStyle = '#1b2230'; g.fillText(st, cx, cy - R * 0.66);
+  }
   function dial(g, x, y, r, u, label, val, lo, hi, text, warn) {
     g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#3a3f46'; g.lineWidth = 3 * u; g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2 * u; for (var i = 0; i <= 10; i++) { var a = (-225 + i * 27) * D; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86); g.lineTo(x + Math.cos(a) * r * (i % 5 ? 0.76 : 0.68), y + Math.sin(a) * r * (i % 5 ? 0.76 : 0.68)); g.stroke(); }
@@ -203,10 +242,14 @@
   }
   function cockpit(g, W, H, u, glass, gold) {
     var top = H * 0.60, body = '#191b1f', edge = '#2b2f36';
-    // window posts and the brow over the windows
-    g.fillStyle = body; g.fillRect(0, 0, W, 12 * u); g.fillRect(W / 2 - 9 * u, 0, 18 * u, top);
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.085, 0); g.lineTo(W * 0.035, top); g.lineTo(0, top); g.fill(); g.beginPath(); g.moveTo(W, 0); g.lineTo(W * 0.915, 0); g.lineTo(W * 0.965, top); g.lineTo(W, top); g.fill();
-    g.beginPath(); g.moveTo(W * 0.27, 0); g.lineTo(W * 0.285, 0); g.lineTo(W * 0.255, top); g.lineTo(W * 0.24, top); g.fill(); g.beginPath(); g.moveTo(W * 0.73, 0); g.lineTo(W * 0.715, 0); g.lineTo(W * 0.745, top); g.lineTo(W * 0.76, top); g.fill();
+    // two front windows meeting at an angle on the centre post, as on a real airliner, with a smaller window at each side
+    g.fillStyle = body;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H * 0.10); g.lineTo(W * 0.80, H * 0.085); g.lineTo(W / 2, H * 0.015); g.lineTo(W * 0.20, H * 0.085); g.lineTo(0, H * 0.10); g.fill();          // the brow, a shallow V
+    g.beginPath(); g.moveTo(W / 2 - 7 * u, 0); g.lineTo(W / 2 + 7 * u, 0); g.lineTo(W / 2 + 17 * u, top); g.lineTo(W / 2 - 17 * u, top); g.fill();          // the centre post, wider toward the pilot
+    g.beginPath(); g.moveTo(W * 0.215, H * 0.07); g.lineTo(W * 0.245, H * 0.07); g.lineTo(W * 0.165, top); g.lineTo(W * 0.125, top); g.fill(); g.beginPath(); g.moveTo(W * 0.785, H * 0.07); g.lineTo(W * 0.755, H * 0.07); g.lineTo(W * 0.835, top); g.lineTo(W * 0.875, top); g.fill();
+    g.beginPath(); g.moveTo(0, top * 0.70); g.lineTo(W * 0.14, top); g.lineTo(0, top); g.fill(); g.beginPath(); g.moveTo(W, top * 0.70); g.lineTo(W * 0.86, top); g.lineTo(W, top); g.fill();          // the side sills rise toward the back
+    g.fillRect(0, 0, W * 0.012, top); g.fillRect(W * 0.988, 0, W * 0.012, top);
+    g.strokeStyle = edge; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(W * 0.20, H * 0.085); g.lineTo(W / 2, H * 0.015); g.lineTo(W * 0.80, H * 0.085); g.stroke();
     // the shield, curved over the panel, and the panel under it
     g.beginPath(); g.moveTo(0, top + 6 * u); g.quadraticCurveTo(W / 2, top - 30 * u, W, top + 6 * u); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fillStyle = body; g.fill();
     g.strokeStyle = edge; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(0, top + 6 * u); g.quadraticCurveTo(W / 2, top - 30 * u, W, top + 6 * u); g.stroke();
@@ -225,11 +268,8 @@
     g.fillStyle = '#3d8fe0'; g.fillRect(-ar * 2, -ar * 2 + off, ar * 4, ar * 2); g.fillStyle = '#8a5a2b'; g.fillRect(-ar * 2, off, ar * 4, ar * 2); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.beginPath(); g.moveTo(-ar * 2, off); g.lineTo(ar * 2, off); g.stroke();
     g.lineWidth = 1.5 * u; g.font = Math.round(ar * 0.16) + 'px L, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'left'; for (var k = -3; k <= 3; k++) if (k) { var yy = off - k * ar / 3; g.beginPath(); g.moveTo(-ar * 0.28, yy); g.lineTo(ar * 0.28, yy); g.stroke(); g.fillText('' + Math.abs(k) * 10, ar * 0.33, yy); }
     g.restore(); g.strokeStyle = gold; g.lineWidth = 4 * u; g.beginPath(); g.moveTo(ax - ar * 0.6, cy); g.lineTo(ax - ar * 0.2, cy); g.lineTo(ax, cy + ar * 0.13); g.lineTo(ax + ar * 0.2, cy); g.lineTo(ax + ar * 0.6, cy); g.stroke(); g.strokeStyle = '#3a3f46'; g.lineWidth = 3 * u; g.beginPath(); g.arc(ax, cy, ar, 0, 7); g.stroke();
-    // the compass card, turning under a fixed mark
-    var cx = W * 0.43, cr = r * 1.1; g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(cx, cy, cr, 0, 7); g.fill(); g.strokeStyle = '#3a3f46'; g.lineWidth = 3 * u; g.stroke(); g.save(); g.translate(cx, cy); g.rotate(-s.hdg);
-    g.textAlign = 'center'; g.font = 'bold ' + Math.round(cr * 0.24) + 'px L, sans-serif'; for (var q = 0; q < 12; q++) { g.save(); g.rotate(q * 30 * D); g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(0, -cr * 0.9); g.lineTo(0, -cr * 0.78); g.stroke();
-      if (q % 3 === 0) { g.fillStyle = gold; g.fillText(q === 0 ? T.N : q === 3 ? T.E : q === 6 ? T.S : T.W, 0, -cr * 0.56); } g.restore(); }
-    g.restore(); g.fillStyle = gold; g.beginPath(); g.moveTo(cx, cy - cr * 0.98); g.lineTo(cx - 7 * u, cy - cr * 1.16); g.lineTo(cx + 7 * u, cy - cr * 1.16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(cr * 0.3) + 'px L, sans-serif'; g.fillText(('00' + Math.round(hd) % 360).slice(-3) + '°', cx, cy + cr * 0.04);
+    // the map display, turning under the plane like the compass card it replaces
+    if (mapMode < 2) navMap(g, W * 0.43, cy, r * 1.12, u, gold, performance.now());
     g.textBaseline = 'middle';
   }
   function hud() {
@@ -278,6 +318,7 @@
       if (moving) { g.fillStyle = '#ffb02e'; g.fill(); } else if (s.gear >= 0.98) { g.fillStyle = '#39d353'; g.fill(); } else { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2 * u; g.stroke(); }
       g.fillStyle = i < Math.round(s.flapPos) ? gold : 'rgba(255,255,255,.22)'; if (i < 2) g.fillRect(px + (126 + i * 28) * u, py + 29 * u, 22 * u, 13 * u); }
     g.fillStyle = s.brake ? '#ff5a4f' : 'rgba(255,255,255,.25)'; f(15, true); g.fillText(T.brake, px + 250 * u, py + 27 * u);
+    if (mapMode === 0) navMap(g, W - 172 * u, H - 104 * u, 84 * u, u, gold, now); else if (mapMode === 1) navMap(g, W - 236 * u, H - 168 * u, 148 * u, u, gold, now);
     }
     // coming in to land: four lights (two white and two red is right), the runway's side, and how far it is
     if (ap && ap.show && !s.onGround && ap.dist > -300) { var ax = W / 2 - 150 * u, ay = 122 * u; g.fillStyle = glass; box(g, ax, ay, 300 * u, 62 * u, 12 * u); g.fill();
