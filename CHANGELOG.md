@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.51
+
+- Flight simulator: a second announcement from the captain, **before take-off**. It plays once when the plane is on
+  the runway and the engines come up.
+
 ## 3.50
 
 - Flight simulator: **the captain's announcement.** As the plane lines up with the runway and comes down toward it,

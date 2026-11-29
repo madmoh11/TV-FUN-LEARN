@@ -53,6 +53,6 @@ class FlightTest {
     @Test fun pageFilesHaveTheRightTypes() {
         assertEquals("text/javascript", FlightActivity.mime("fly/cesium/Cesium.js")); assertEquals("application/wasm", FlightActivity.mime("fly/cesium/ThirdParty/draco_decoder.wasm"))
         assertEquals("model/gltf-binary", FlightActivity.mime("fly/plane.glb")); assertEquals("audio/mpeg", FlightActivity.mime("fly/captain.mp3")); assertEquals("text/html", FlightActivity.mime("fly/tv.html"))
-        for (f in listOf("fly/tv.html", "fly/sim.js", "fly/cz.js", "fly/light.js", "fly/core.js", "fly/plane.glb", "fly/captain.mp3", "fly/cesium/Cesium.js", "fly/cesium/Widgets/widgets.css", "fonts/BalooBhaijaan2-Bold.ttf")) c.assets.open(f).use { assertTrue(f, it.read() >= 0) }
+        for (f in listOf("fly/tv.html", "fly/sim.js", "fly/cz.js", "fly/light.js", "fly/core.js", "fly/plane.glb", "fly/captain.mp3", "fly/takeoff.mp3", "fly/cesium/Cesium.js", "fly/cesium/Widgets/widgets.css", "fonts/BalooBhaijaan2-Bold.ttf")) c.assets.open(f).use { assertTrue(f, it.read() >= 0) }
     }
 }

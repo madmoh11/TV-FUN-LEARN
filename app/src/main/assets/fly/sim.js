@@ -51,9 +51,9 @@
     // how far one can see, and what the haze is made of
     var vis = w ? w.vis : 20000; view.fog = F.clamp(vis * 2.4, 5000, 60000); view.haze = !w ? 0 : w.kind === 'dust' ? 1 : w.kind === 'fog' ? 2 : w.kind === 'rain' ? 3 : 0;
     var cover = w && w.cover ? w.cover : (env.cloud || 0); view.cover = cover; view.cloudBase = cover < 8 ? null : (w && w.base > 0 ? RW.elev + w.base : g + 2300); }
-  /* ---- the captain's announcement, played once as the plane settles onto the approach; the engines are turned down under it ---- */
-  var ann = null, annSaid = false;
-  function announce() { if (annSaid) return; annSaid = true; if (!sndOn) return; try { if (!ann) { ann = new Audio('captain.mp3'); ann.preload = 'auto'; } ann.currentTime = 0; ann.volume = 1; var p = ann.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  /* ---- the captain's two announcements, each played once: before take-off, and as the plane settles onto the approach; the engines are turned down under it ---- */
+  var clips = {}, said = {}, ann = null;
+  function announce(name) { if (said[name]) return; said[name] = true; if (!sndOn) return; try { hush(); ann = clips[name] || (clips[name] = new Audio(name + '.mp3')); ann.preload = 'auto'; ann.currentTime = 0; ann.volume = 1; var p = ann.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   function hush() { try { if (ann && !ann.paused) ann.pause(); } catch (e) {} }
   function speaking() { return !!ann && !ann.paused && !ann.ended; }
   var gpwsSaid = 0;
@@ -70,7 +70,7 @@
       s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.4; s.pitch = -3 * D; }
     else { // arrive from a little way off, already flying toward the landmark
       var back = 2600, h = p.hdg * D; s = F.start(p.lat - back * Math.cos(h) / 6371000 / D, p.lon - back * Math.sin(h) / (6371000 * Math.cos(p.lat * D)) / D, base + 420, p.hdg, 135); }
-    groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); annSaid = false; if (B && B.moved) B.moved(p);
+    groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); said = {}; if (B && B.moved) B.moved(p);
   }
   /** The land under the plane, asked for about every forty metres flown when low, and the land a few seconds ahead, for the warning. */
   var aheadH = null, aheadAt = 0, gpws = false;
@@ -147,8 +147,11 @@
     shake *= Math.exp(-dt * 3.2); sound();
     if (crashAt && now - crashAt > 3500) { crashAt = 0; go(spot); }
     // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
-    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300) announce();
-    else if (annSaid && !s.onGround && (!ap || !ap.show) && !speaking()) annSaid = false;
+    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300) announce('captain');
+    else if (said.captain && !s.onGround && (!ap || !ap.show) && !speaking()) said.captain = false;
+    // on the runway with the engines coming up: the captain speaks before take-off, once for each time the plane lines up
+    if (ready && s.onGround && ap && ap.on && s.thr > 0.3 && s.v < 40 && now > touchUntil) announce('takeoff');
+    else if (said.takeoff && !s.onGround && s.alt - RW.elev > 600 && !speaking()) said.takeoff = false;
     if (!sndOn || crashAt) hush();
     // the last metres are called out, as they are in a real cockpit
     var agl = groundH == null ? 9999 : s.alt - groundH - F.GEAR;
