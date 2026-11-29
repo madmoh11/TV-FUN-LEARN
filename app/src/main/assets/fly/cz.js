@@ -103,6 +103,7 @@
       if (!gearNode && plane.ready) try { gearNode = plane.getNode('gear'); } catch (e) {}
       if (gearNode) { gearNode.show = s.gear > 0.03; gearNode.matrix = C.Matrix4.fromTranslation(new C.Cartesian3(0, (1 - s.gear) * 2.3, 0), gearM); } }      // the wheels fold up into the body
     C.Transforms.eastNorthUpToFixedFrame(pos, C.Ellipsoid.WGS84, enu);
+    if (v.aimUp) C.Matrix4.multiplyByTranslation(enu, new C.Cartesian3(0, 0, v.aimUp), enu);          // the camera looks a little above the plane, so the plane sits low in the picture
     cam.lookAtTransform(enu, new C.HeadingPitchRange(v.camH, -v.camE, v.range));
     cam.twistRight(v.camR);
     cam.frustum.fov = v.fov;

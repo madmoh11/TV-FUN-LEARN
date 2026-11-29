@@ -59,9 +59,10 @@
   var gpwsSaid = 0;
   /** A few words said aloud, where the screen's browser has a voice. */
   function voice(t) { try { if (!sndOn || !window.speechSynthesis || (speaking() && /^\d+$/.test(t))) return; var u = new SpeechSynthesisUtterance(t); u.lang = AR ? 'ar-SA' : 'en-US'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  var lowK = 0;
   var STEP = 1 / 120, stepLeft = 0, crashAt = 0, best = 0, lastScore = -1, called = 9999; try { best = +localStorage.flyBest || 0; } catch (e) {}
   function noise(t, k) { return Math.sin(t * 1.7 + k) * 0.5 + Math.sin(t * 3.1 + k * 2) * 0.3 + Math.sin(t * 5.3 + k * 3) * 0.2; }
-  var view = { fog: 60000, haze: 0, cover: 0, cloudBase: null, others: [], s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
+  var view = { aimUp: 0, ground: null, fog: 60000, haze: 0, cover: 0, cloudBase: null, others: [], s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
   function go(i) {
     spot = F.clamp(i | 0, 0, SPOTS.length - 1); var p = SPOTS[spot], base = B && B.flat ? 0 : p.elev;
     RW.elev = base;
@@ -70,7 +71,7 @@
       s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.4; s.pitch = -3 * D; }
     else { // arrive from a little way off, already flying toward the landmark
       var back = 2600, h = p.hdg * D; s = F.start(p.lat - back * Math.cos(h) / 6371000 / D, p.lon - back * Math.sin(h) / (6371000 * Math.cos(p.lat * D)) / D, base + 420, p.hdg, 135); }
-    groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); said = {}; if (B && B.moved) B.moved(p);
+    lowK = p.land ? 1 : 0; groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); said = {}; if (B && B.moved) B.moved(p);
   }
   /** The land under the plane, asked for about every forty metres flown when low, and the land a few seconds ahead, for the warning. */
   var aheadH = null, aheadAt = 0, gpws = false;
@@ -160,8 +161,10 @@
     if (gpws && now - gpwsSaid > 4000) { gpwsSaid = now; voice(T.pull); }
     // the camera hangs behind and above on a spring: it is late into every turn and falls back as the plane speeds up
     camH += F.turn(camH, s.hdg) * Math.min(1, dt * 2.3); camP += (s.show - camP) * Math.min(1, dt * 1.6); camR += (s.roll - camR) * Math.min(1, dt * 1.4);
-    camRange += (92 + s.v * 0.16 - camRange) * Math.min(1, dt * 1.2);
-    view.s = s; view.camH = camH + noise(now / 1000 * 9, 1) * shake * 0.007; view.camE = 11 * D - camP * 0.35 - noise(now / 1000 * 11, 4) * shake * 0.011; view.camR = camR * 0.22;
+    // near the ground the camera comes in close and high, so the runway lies ahead over the plane's back; up high it stands off
+    var aglC = groundH == null ? 9999 : s.alt - groundH; lowK += (F.clamp(1 - (aglC - 40) / 320, 0, 1) - lowK) * Math.min(1, dt * 0.9);
+    camRange += ((92 + s.v * 0.16) * (1 - lowK) + (68 + s.v * 0.07) * lowK - camRange) * Math.min(1, dt * 1.2);
+    view.s = s; view.camH = camH + noise(now / 1000 * 9, 1) * shake * 0.007; view.aimUp = 5 * lowK; view.ground = groundH; view.camE = (11 + 8 * lowK) * D - camP * 0.35 - noise(now / 1000 * 11, 4) * shake * 0.011; view.camR = camR * 0.22;
     view.others = others; view.otherAt = otherAt;
     view.range = camRange; view.fov = (58 + F.clamp(s.v / F.VMAX, 0, 1) * 10) * D; view.guides = !s.onGround; view.now = now; view.dt = dt; view.fps = fps; view.started = started;
     fpsN++; if (now - fpsAt > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsAt)); fpsN = 0; fpsAt = now; }

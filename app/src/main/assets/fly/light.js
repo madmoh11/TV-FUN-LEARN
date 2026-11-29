@@ -39,7 +39,7 @@
     // the cloud sheet is one huge square, so its haze is worked out at every pixel, in kilometres to stay within the chip's arithmetic
     pCloud = program('attribute vec3 aPos; uniform mat4 uVP; uniform vec3 uOff; uniform vec2 uUv; varying vec2 vUv; varying vec3 vKm;\nvoid main(){ vec3 p = aPos + uOff; vKm = p / 1000.0; vUv = aPos.xy / 14000.0 + uUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; uniform float uCover; uniform float uFog; varying vec2 vUv; varying vec3 vKm;\nvoid main(){ float fog = 1.0 - exp(-length(vKm) * uFog); float a = clamp((texture2D(uTex, vUv).a + texture2D(uTex, vUv * 2.7).a * 0.5 - (1.45 - uCover * 1.45)) * 2.2, 0.0, 0.92); gl_FragColor = vec4(mix(vec3(0.97), uHaze, fog * 0.8), a * (1.0 - fog * 0.9)); }');
-    pPlane = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform mat4 uM; varying float vL;\nvoid main(){ vec3 n = normalize((uM * vec4(aNor, 0.0)).xyz); vL = 0.52 + 0.48 * max(dot(n, vec3(0.35, -0.45, 0.82)), 0.0) + 0.1 * max(-n.z, 0.0); gl_Position = uVP * (uM * vec4(aPos, 1.0)); }',
+    pPlane = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform mat4 uM; uniform float uFlat; varying float vL;\nvoid main(){ vec3 n = normalize((uM * vec4(aNor, 0.0)).xyz); vL = 0.52 + 0.48 * max(dot(n, vec3(0.35, -0.45, 0.82)), 0.0) + 0.1 * max(-n.z, 0.0); gl_Position = uVP * (uM * vec4(aPos, 1.0)); if (uFlat > 0.5) gl_Position.z = -0.999 * gl_Position.w; }',
       'uniform vec3 uCol; varying float vL;\nvoid main(){ gl_FragColor = vec4(uCol * vL, 1.0); }');
   } catch (e) { S.say(T.nogl + ' ' + e.message); S.tell('err|render|light ' + ('' + e.message).slice(0, 150)); return; }
 
@@ -100,7 +100,7 @@
   /** Which tiles the picture needs now: five by five of each size around a point a little ahead of the plane; the smallest sizes only when low. */
   var levels = [], wantAt = 0;
   function want(s, ground) {
-    var agl = s.alt - (ground == null ? fallbackH : ground), zs = agl < 900 ? [9, 11, 13, 15, 17] : agl < 5000 ? [9, 11, 13, 15] : [9, 11, 13];
+    var agl = s.alt - (ground == null ? fallbackH : ground), zs = agl < 140 ? [9, 11, 13, 15, 17, 19] : agl < 900 ? [9, 11, 13, 15, 17] : agl < 5000 ? [9, 11, 13, 15] : [9, 11, 13];
     stamp++; levels = []; queue = [];
     for (var li = 0; li < zs.length; li++) { var z = zs[li], r = z === 9 ? 1 : 2, n = Math.pow(2, z), size = 2 * Math.PI * KX / n;
       var ahead = Math.min(size * 0.6, s.v * 6), lat = s.lat + ahead * Math.cos(s.hdg) / R, lon = s.lon + ahead * Math.sin(s.hdg) / KX;
@@ -109,7 +109,7 @@
         if (!t) { t = tiles[k] = { z: z, x: x, y: y, state: 0, k: k }; tileCount++; }
         t.stamp = stamp; t.pri = li * 100 + Math.abs(dx) + Math.abs(dy) - (z <= 11 ? 1000 : 0); if (t.state === 0) queue.push(t); list.push(t); }
       levels.push({ z: z, far: size * (r + 1.2) * 1.5, list: list }); }
-    if (tileCount > 190) { var old = []; for (var kk in tiles) if (tiles[kk].stamp !== stamp) old.push(tiles[kk]); old.sort(function (a, b) { return a.stamp - b.stamp; }); for (var i = 0; i < old.length && tileCount > 150; i++) drop(old[i].k); }
+    if (tileCount > 230) { var old = []; for (var kk in tiles) if (tiles[kk].stamp !== stamp) old.push(tiles[kk]); old.sort(function (a, b) { return a.stamp - b.stamp; }); for (var i = 0; i < old.length && tileCount > 180; i++) drop(old[i].k); }
     pump(); pumpHeights();
   }
 
@@ -161,7 +161,7 @@
     // finish at most two tiles a frame, so the picture never stalls
     var done = 0; for (var k in tiles) { t = tiles[k]; if (t.state === 2 && done < 2) { if (build(t)) { upload(t); t.state = 3; done++; } } }
     // the camera, behind and above the plane, which sits at the origin
-    var ce = Math.cos(v.camE), back = [-Math.sin(v.camH) * ce, -Math.cos(v.camH) * ce, Math.sin(v.camE)], eye = [back[0] * v.range, back[1] * v.range, back[2] * v.range];
+    var ce = Math.cos(v.camE), back = [-Math.sin(v.camH) * ce, -Math.cos(v.camH) * ce, Math.sin(v.camE)], eye = [back[0] * v.range, back[1] * v.range, back[2] * v.range + (v.aimUp || 0)];          // aimed a little above the plane, so the plane sits low in the picture
     var right = unit(cross([0, 0, 1], back)), up = cross(back, right), c = Math.cos(v.camR), sn = Math.sin(v.camR);
     var r2 = [right[0] * c - up[0] * sn, right[1] * c - up[1] * sn, right[2] * c - up[2] * sn], u2 = [up[0] * c + right[0] * sn, up[1] * c + right[1] * sn, up[2] * c + right[2] * sn];
     var view = viewFrom(eye, r2, u2, back, true), rot = viewFrom(eye, r2, u2, back, false);
@@ -179,6 +179,17 @@
         gl.uniform3f(pLand.uOff, t.ox - px, t.oy - py, -s.alt); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf);
         gl.vertexAttribPointer(pLand.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pLand.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawElements(gl.TRIANGLES, index.n, gl.UNSIGNED_SHORT, 0); drawn++; } }
     gl.disableVertexAttribArray(pLand.aUv);
+    // the plane's shadow on the ground when it is low: the plane itself, laid flat along the sun's rays. Every pixel of it is darkened once only.
+    if (parts.length && v.ground != null && s.alt - v.ground < 450) { var gz = v.ground - s.alt + 0.5, sx = 0.35 / 0.82, sy = -0.45 / 0.82, fade = F.clamp(1 - (s.alt - v.ground - 30) / 420, 0, 1);
+      var ch2 = Math.cos(s.hdg), sh2 = Math.sin(s.hdg), cp2 = Math.cos(s.show), sp2 = Math.sin(s.show), f2 = [sh2 * cp2, ch2 * cp2, sp2], r02 = [ch2, -sh2, 0], u02 = cross(r02, f2), cr2 = Math.cos(s.roll), sr2 = Math.sin(s.roll);
+      var rw2 = [r02[0] * cr2 - u02[0] * sr2, r02[1] * cr2 - u02[1] * sr2, r02[2] * cr2 - u02[2] * sr2], uw2 = [u02[0] * cr2 + r02[0] * sr2, u02[1] * cr2 + r02[1] * sr2, u02[2] * cr2 + r02[2] * sr2];
+      function flat(c) { return [c[0] - sx * c[2], c[1] - sy * c[2], 0]; }          // a direction of the plane, as its shadow lies
+      var a = flat([-rw2[0], -rw2[1], -rw2[2]]), b = flat(uw2), c2 = flat(f2), sm = new Float32Array([a[0], a[1], 0, 0, b[0], b[1], 0, 0, c2[0], c2[1], 0, 0, sx * gz, sy * gz, gz, 1]);
+      gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.42 * fade); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, mul(perspective(fovy, aspect, 2, 30000), view)); gl.uniformMatrix4fv(pPlane.uM, false, sm); gl.uniform1f(pPlane.uFlat, 1); gl.uniform3f(pPlane.uCol, 0, 0, 0);
+      gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
+      for (i = 0; i < parts.length; i++) { var sp3 = parts[i]; if (sp3.gear && s.gear < 0.5) continue; gl.bindBuffer(gl.ARRAY_BUFFER, sp3.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, sp3.n); }
+      gl.uniform1f(pPlane.uFlat, 0); gl.disableVertexAttribArray(pPlane.aNor); gl.disable(gl.BLEND); }
     // a layer of cloud at the height the airport reports, as much of it as the sky really has
     skyNote = Math.round(fogDist / 1000) + 'km' + (v.cloudBase != null ? ' cloud' + Math.round(v.cover) + '@' + Math.round(v.cloudBase) : '');
     if (v.cloudBase != null && v.cover > 8) { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pCloud.p);

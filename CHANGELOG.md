@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.52
+
+Flight simulator: take-off and landing look more like a full simulator.
+
+- **A close camera near the ground.** On the runway and in the last few hundred metres the camera comes in close and
+  high behind the plane, with the runway stretching ahead over its back, and eases out again as the plane climbs.
+- **The plane's shadow** lies on the ground when it is low, and meets the wheels as it lands (light engine).
+- **A sharper runway.** On and just above the ground the satellite pictures are four times finer, so the runway's
+  numbers and stripes are crisp (light engine).
+
 ## 3.51
 
 - Flight simulator: a second announcement from the captain, **before take-off**. It plays once when the plane is on
