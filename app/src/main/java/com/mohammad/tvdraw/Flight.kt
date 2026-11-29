@@ -17,13 +17,14 @@ object Flight {
     @Volatile private var x = 0; @Volatile private var y = 0; @Volatile private var thr = -1
     @Volatile private var level = 0; @Volatile private var goSeq = 0; @Volatile private var goIdx = 1; @Volatile private var menu = false
     @Volatile private var gear = -1; @Volatile private var flaps = -1; @Volatile private var brake = false      // -1: the phone has not chosen, so the page decides
+    @Volatile private var camSeq = 0
     @Volatile private var inputAt = 0L; @Volatile private var owner: String? = null
     @Volatile private var report = ""; @Volatile private var reportAt = 0L
 
     private fun sp(c: Context) = c.getSharedPreferences("fly", 0)
     private fun now() = SystemClock.uptimeMillis()
 
-    /** "fl on [place]", "fl off", "fl c X Y THROTTLE" (hundredths), "fl lvl", "fl go n", "fl menu 0|1", "fl gear 0|1", "fl flap 0..2", "fl brk 0|1", "fl snd 0|1", "fl q 0..2", "fl eng 0..2", "fl key g|i VALUE". */
+    /** "fl on [place]", "fl off", "fl c X Y THROTTLE" (hundredths), "fl lvl", "fl go n", "fl menu 0|1", "fl gear 0|1", "fl cam" (the next camera), "fl flap 0..2", "fl brk 0|1", "fl snd 0|1", "fl q 0..2", "fl eng 0..2", "fl key g|i VALUE". */
     fun command(c: Context, p: List<String>, cid: String) {
         when (p.getOrNull(1)) {
             "on" -> { x = 0; y = 0; thr = -1; menu = false; gear = -1; flaps = -1; brake = false; owner = cid; inputAt = 0L; report = ""; reportAt = 0L
@@ -35,6 +36,7 @@ object Flight {
             "c" -> if (p.size >= 5 && pilot(cid)) { x = (p[2].toIntOrNull() ?: 0).coerceIn(-100, 100); y = (p[3].toIntOrNull() ?: 0).coerceIn(-100, 100); thr = (p[4].toIntOrNull() ?: 0).coerceIn(0, 100); inputAt = now() }
             "lvl" -> if (pilot(cid)) level++
             "go" -> if (pilot(cid)) { goIdx = (p.getOrNull(2)?.toIntOrNull() ?: 1).coerceIn(0, PLACES - 1); goSeq++; menu = false; gear = -1; flaps = -1; brake = false }      // a new place sets its own wheels and flaps
+            "cam" -> if (pilot(cid)) camSeq++
             "gear" -> if (pilot(cid)) gear = if (p.getOrNull(2) == "1") 1 else 0
             "flap" -> if (pilot(cid)) flaps = (p.getOrNull(2)?.toIntOrNull() ?: 0).coerceIn(0, 2)
             "brk" -> if (pilot(cid)) brake = p.getOrNull(2) == "1"
@@ -58,7 +60,7 @@ object Flight {
     fun stop() { pc = false; active = false; owner = null; menu = false; brake = false }
 
     /** What the page asks for every frame: stick x, stick y, throttle (-1 while no phone has set it), then counters and flags. */
-    fun poll(): String = "$x,$y,$thr,$level,$goSeq,$goIdx,${if (menu) 1 else 0},${if (active) 1 else 0},${if (now() - inputAt < STALE_MS) 1 else 0},$gear,$flaps,${if (brake) 1 else 0},${if (sound) 1 else 0}"
+    fun poll(): String = "$x,$y,$thr,$level,$goSeq,$goIdx,${if (menu) 1 else 0},${if (active) 1 else 0},${if (now() - inputAt < STALE_MS) 1 else 0},$gear,$flaps,${if (brake) 1 else 0},${if (sound) 1 else 0},$camSeq"
     fun tell(s: String) { report = s.take(480).filter { it >= ' ' && it != '&' }; reportAt = now() }
 
     /** Settings for the page. The keys go to the page and nowhere else. */

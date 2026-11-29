@@ -29,6 +29,7 @@ class FlightTest {
         cmd("fl gear 1"); cmd("fl flap 7"); cmd("fl brk 1"); assertEquals(listOf("1", "2", "1"), Flight.poll().split(",").subList(9, 12))
         cmd("fl gear 0", "b"); assertEquals("only the pilot's phone moves the wheels", "1", Flight.poll().split(",")[9])
         cmd("fl go 0"); assertEquals("a new place sets its own wheels and flaps", listOf("-1", "-1", "0"), Flight.poll().split(",").subList(9, 12))
+        val cam = Flight.poll().split(",")[13]; cmd("fl cam"); assertNotEquals("the camera button asks for the next camera", cam, Flight.poll().split(",")[13])
         cmd("fl snd 0"); assertEquals("0", Flight.poll().split(",")[12]); assertTrue(Flight.status(c).contains("snd=0")); cmd("fl snd 1"); assertEquals("1", Flight.poll().split(",")[12])
         org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(Flight.STALE_MS + 50))
         assertEquals("a silent phone is no longer holding the stick", "0", Flight.poll().split(",")[8])

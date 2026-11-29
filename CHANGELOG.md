@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.53
+
+Flight simulator:
+
+- **Four cameras**, changed with a camera button on the phone, the C key, or the remote's list: behind the plane, in
+  the cockpit, from a window seat over the wing, and flying alongside.
+- **The cockpit.** The view from the pilot's seat, where the world tilts with the plane, behind slim window posts and
+  a dark shield with a row of lit square buttons that show the wheels, flaps, brakes and warnings. Below it a panel of
+  round dials: speed, a large attitude ball, a turning compass card, height, climb and engine.
+- **A faster plane.** Top speed is up from about 850 to about 1,040 km/h and it gathers speed more quickly.
+
 ## 3.52
 
 Flight simulator: take-off and landing look more like a full simulator.

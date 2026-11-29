@@ -10,9 +10,9 @@
   var conf = {}; try { conf = JSON.parse(L.conf()); } catch (e) {}
   var AR = conf.lang !== 'en', Q = F.clamp(conf.q == null ? 1 : conf.q | 0, 0, 3);          // 3 is the screen's own sharpness, for a computer
   var T = AR ? { kmh: 'كم/س', m: 'م', load: 'جاري تحميل عمّان…', stall: 'السرعة قليلة! زِد قوة المحرك', hard: 'هبوط قاسي!', ground: 'على الأرض', spots: 'إلى أين نطير؟', thr: 'المحرك',
-      nogl: 'هذا التلفزيون لا يدعم الرسم ثلاثي الأبعاد، فالمحاكي لا يعمل عليه.', google: 'عمّان ثلاثية الأبعاد', sat: 'صور الأقمار', light: 'صور الأقمار على تضاريس حقيقية', basic: 'خريطة بسيطة (لا يوجد إنترنت)', nokey: 'بدون مفتاح خرائط: أرض مصوّرة بلا مبانٍ', badkey: 'مفتاح الخرائط لم يعمل: أرض مصوّرة بلا مبانٍ', N: 'ش', E: 'ق', S: 'ج', W: 'غ', auto: 'توازن تلقائي', weak: 'التلفزيون ضعيف على المباني المجسّمة: رجعنا لصور الأقمار', gear: 'العجلات', flaps: 'القلّابات', brake: 'فرامل', rwy: 'المدرج', km: 'كم', soft: 'هبوط ناعم 👏', good: 'هبوط جيد 👍', firm: 'هبوط قاسٍ شوي', belly: 'هبوط بدون عجلات!', onrw: 'على المدرج ✅', offrw: 'خارج المدرج', nogear: 'نزّل العجلات!', close: '↩ كمّل الطيران', gearUp: 'ارفع العجلات', gearDn: 'نزّل العجلات', exit: 'اخرج من الطيران', wind: 'رياح من', dust: 'غبار، الرؤية', fogw: 'ضباب، الرؤية', rain: 'مطر، الرؤية', clear: 'الرؤية', agl: 'فوق الأرض', pull: 'تضاريس! اسحب لفوق', over: 'سرعة زائدة! ارفع القلّابات والعجلات', crash: 'تحطّمت 💥 نبدأ من جديد', best: 'أفضل', keysPc: 'الأسهم: التوجيه   •   W / S: المحرك   •   G عجلات   •   F قلّابات   •   B فرامل   •   Enter: القائمة', keys: 'الأسهم: التوجيه   •   OK: القائمة   •   الصوت + −: المحرك   •   رجوع: خروج' }
+      nogl: 'هذا التلفزيون لا يدعم الرسم ثلاثي الأبعاد، فالمحاكي لا يعمل عليه.', google: 'عمّان ثلاثية الأبعاد', sat: 'صور الأقمار', light: 'صور الأقمار على تضاريس حقيقية', basic: 'خريطة بسيطة (لا يوجد إنترنت)', nokey: 'بدون مفتاح خرائط: أرض مصوّرة بلا مبانٍ', badkey: 'مفتاح الخرائط لم يعمل: أرض مصوّرة بلا مبانٍ', N: 'ش', E: 'ق', S: 'ج', W: 'غ', auto: 'توازن تلقائي', weak: 'التلفزيون ضعيف على المباني المجسّمة: رجعنا لصور الأقمار', gear: 'العجلات', flaps: 'القلّابات', brake: 'فرامل', rwy: 'المدرج', km: 'كم', soft: 'هبوط ناعم 👏', good: 'هبوط جيد 👍', firm: 'هبوط قاسٍ شوي', belly: 'هبوط بدون عجلات!', onrw: 'على المدرج ✅', offrw: 'خارج المدرج', nogear: 'نزّل العجلات!', close: '↩ كمّل الطيران', gearUp: 'ارفع العجلات', gearDn: 'نزّل العجلات', exit: 'اخرج من الطيران', wind: 'رياح من', dust: 'غبار، الرؤية', fogw: 'ضباب، الرؤية', rain: 'مطر، الرؤية', clear: 'الرؤية', cam: 'الكاميرا', cams: ['خلف الطائرة', 'قمرة القيادة', 'فوق الجناح', 'من الجنب'], agl: 'فوق الأرض', pull: 'تضاريس! اسحب لفوق', over: 'سرعة زائدة! ارفع القلّابات والعجلات', crash: 'تحطّمت 💥 نبدأ من جديد', best: 'أفضل', keysPc: 'الأسهم: التوجيه   •   W / S: المحرك   •   G عجلات   •   F قلّابات   •   B فرامل   •   C كاميرا   •   Enter: القائمة', keys: 'الأسهم: التوجيه   •   OK: القائمة (وفيها الكاميرات)   •   الصوت + −: المحرك   •   رجوع: خروج' }
     : { kmh: 'km/h', m: 'm', load: 'Loading Amman…', stall: 'Too slow! Add power', hard: 'Hard landing!', ground: 'On the ground', spots: 'Where to?', thr: 'Engine',
-      nogl: 'This TV cannot draw 3D, so the simulator does not run on it.', google: 'Amman in 3D', sat: 'Satellite pictures', light: 'Satellite pictures on real terrain', basic: 'Simple map (no internet)', nokey: 'No map key: pictured ground without buildings', badkey: 'The map key did not work: pictured ground without buildings', N: 'N', E: 'E', S: 'S', W: 'W', auto: 'Auto-level', weak: 'This TV is too weak for the 3D buildings: back to satellite pictures', gear: 'Wheels', flaps: 'Flaps', brake: 'Brakes', rwy: 'Runway', km: 'km', soft: 'A soft landing 👏', good: 'A good landing 👍', firm: 'A firm landing', belly: 'Landed with the wheels up!', onrw: 'on the runway ✅', offrw: 'off the runway', nogear: 'Wheels down!', close: '↩ Keep flying', gearUp: 'Wheels up', gearDn: 'Wheels down', exit: 'Leave the flight', wind: 'wind from', dust: 'dust, visibility', fogw: 'fog, visibility', rain: 'rain, visibility', clear: 'visibility', agl: 'above ground', pull: 'Terrain! Pull up', over: 'Too fast! Raise the flaps and wheels', crash: 'Crashed 💥 starting again', best: 'best', keysPc: 'Arrows: steer   •   W / S: engine   •   G wheels   •   F flaps   •   B brakes   •   Enter: the list', keys: 'Arrows: steer   •   OK: the list   •   Volume + −: engine   •   Back: leave' };
+      nogl: 'This TV cannot draw 3D, so the simulator does not run on it.', google: 'Amman in 3D', sat: 'Satellite pictures', light: 'Satellite pictures on real terrain', basic: 'Simple map (no internet)', nokey: 'No map key: pictured ground without buildings', badkey: 'The map key did not work: pictured ground without buildings', N: 'N', E: 'E', S: 'S', W: 'W', auto: 'Auto-level', weak: 'This TV is too weak for the 3D buildings: back to satellite pictures', gear: 'Wheels', flaps: 'Flaps', brake: 'Brakes', rwy: 'Runway', km: 'km', soft: 'A soft landing 👏', good: 'A good landing 👍', firm: 'A firm landing', belly: 'Landed with the wheels up!', onrw: 'on the runway ✅', offrw: 'off the runway', nogear: 'Wheels down!', close: '↩ Keep flying', gearUp: 'Wheels up', gearDn: 'Wheels down', exit: 'Leave the flight', wind: 'wind from', dust: 'dust, visibility', fogw: 'fog, visibility', rain: 'rain, visibility', clear: 'visibility', cam: 'Camera', cams: ['Behind the plane', 'Cockpit', 'Over the wing', 'Alongside'], agl: 'above ground', pull: 'Terrain! Pull up', over: 'Too fast! Raise the flaps and wheels', crash: 'Crashed 💥 starting again', best: 'best', keysPc: 'Arrows: steer   •   W / S: engine   •   G wheels   •   F flaps   •   B brakes   •   C camera   •   Enter: the list', keys: 'Arrows: steer   •   OK: the list   •   Volume + −: engine   •   Back: leave' };
   /* The places of the quick-jump list. elev is the height of the land there above the sea. */
   var SPOTS = [
     { ar: 'مطار الملكة علياء: الإقلاع', en: 'Queen Alia airport: take-off', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, land: true },
@@ -59,16 +59,33 @@
   var gpwsSaid = 0;
   /** A few words said aloud, where the screen's browser has a voice. */
   function voice(t) { try { if (!sndOn || !window.speechSynthesis || (speaking() && /^\d+$/.test(t))) return; var u = new SpeechSynthesisUtterance(t); u.lang = AR ? 'ar-SA' : 'en-US'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
-  var lowK = 0;
+  var lowK = 0, camMode = 0, camSeq = '0', CAMS = 4;          // behind the plane, in the cockpit, over the wing, from the side
+  function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function unit3(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function mix3(a, ka, b, kb, c, kc) { return [a[0] * ka + b[0] * kb + c[0] * kc, a[1] * ka + b[1] * kb + c[1] * kc, a[2] * ka + b[2] * kb + c[2] * kc]; }
+  /** Where the camera is (east, north and up of the plane, in metres), which way it looks and which way is up for it. Every engine draws from this. */
+  function pose(now) {
+    var ch = Math.cos(s.hdg), sh = Math.sin(s.hdg), cp = Math.cos(s.show), sp = Math.sin(s.show), f = [sh * cp, ch * cp, sp], r0 = [ch, -sh, 0], u0 = cross3(r0, f), cr = Math.cos(s.roll), sr = Math.sin(s.roll);
+    var rw = mix3(r0, cr, u0, -sr, f, 0), uw = mix3(u0, cr, r0, sr, f, 0);          // the plane's nose, right wing and up
+    view.mode = camMode; view.hidePlane = false;
+    if (camMode === 1) { // the pilot's seat: the world tilts with the plane
+      var jx = noise(now / 1000 * 9, 1) * shake * 0.03, jy = noise(now / 1000 * 11, 4) * shake * 0.04;
+      view.eye = mix3(f, 15.9, uw, 0.95 + jy, rw, jx); view.dir = unit3(mix3(f, 1, uw, -0.045, rw, 0)); view.up = uw; view.fov = 78 * D; view.hidePlane = true; }
+    else if (camMode === 2) { view.eye = mix3(f, -8.5, rw, -2.35, uw, 1.15); view.dir = unit3(mix3(f, 0.86, rw, -0.5, uw, -0.13)); view.up = uw; view.fov = 74 * D; }          // a window seat over the left wing
+    else if (camMode === 3) { var back = 46 + s.v * 0.05; view.eye = [r0[0] * 62 + sh * 22, r0[1] * 62 + ch * 22, 9]; view.dir = unit3([-view.eye[0], -view.eye[1], -view.eye[2] + 2]); view.up = [0, 0, 1]; view.fov = 60 * D; }          // flying alongside
+    else { var ce = Math.cos(view.camE), bk = [-Math.sin(view.camH) * ce, -Math.cos(view.camH) * ce, Math.sin(view.camE)], rt = unit3(cross3([0, 0, 1], bk)), up = cross3(bk, rt), c = Math.cos(view.camR), sn = Math.sin(view.camR);
+      view.eye = [bk[0] * view.range, bk[1] * view.range, bk[2] * view.range + view.aimUp]; view.dir = [-bk[0], -bk[1], -bk[2]]; view.up = mix3(up, c, rt, sn, bk, 0); }
+  }
+  function nextCam() { camMode = (camMode + 1) % CAMS; }
   var STEP = 1 / 120, stepLeft = 0, crashAt = 0, best = 0, lastScore = -1, called = 9999; try { best = +localStorage.flyBest || 0; } catch (e) {}
   function noise(t, k) { return Math.sin(t * 1.7 + k) * 0.5 + Math.sin(t * 3.1 + k * 2) * 0.3 + Math.sin(t * 5.3 + k * 3) * 0.2; }
-  var view = { aimUp: 0, ground: null, fog: 60000, haze: 0, cover: 0, cloudBase: null, others: [], s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
+  var view = { mode: 0, eye: [0, -100, 20], dir: [0, 1, 0], up: [0, 0, 1], hidePlane: false, aimUp: 0, ground: null, fog: 60000, haze: 0, cover: 0, cloudBase: null, others: [], s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
   function go(i) {
     spot = F.clamp(i | 0, 0, SPOTS.length - 1); var p = SPOTS[spot], base = B && B.flat ? 0 : p.elev;
     RW.elev = base;
     if (p.land) { var a = onLine(90); s = F.start(a[0], a[1], base + F.GEAR, RWH / D, 0); s.onGround = true; }                      // lined up at the start of the runway
     else if (p.final) { var b = onLine(-9000); s = F.start(b[0], b[1], base + F.GEAR + 9300 * Math.tan(3 * D), RWH / D, 80);          // nine kilometres out, on the glide path, ready to land
-      s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.4; s.pitch = -3 * D; }
+      s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.33; s.pitch = -3 * D; }
     else { // arrive from a little way off, already flying toward the landmark
       var back = 2600, h = p.hdg * D; s = F.start(p.lat - back * Math.cos(h) / 6371000 / D, p.lon - back * Math.sin(h) / (6371000 * Math.cos(p.lat * D)) / D, base + 420, p.hdg, 135); }
     lowK = p.land ? 1 : 0; groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); said = {}; if (B && B.moved) B.moved(p);
@@ -92,12 +109,12 @@
   var kbrake = false, klevel = false, phone = false;
   function items() { var a = [{ t: T.close, f: function () {} }, { t: '⚖️ ' + T.auto, f: function () { klevel = true; } },
       { t: '🛞 ' + (s.gearWant > 0.5 ? T.gearUp : T.gearDn), f: function () { kgear = !(s.gearWant > 0.5); } }, { t: '🪽 ' + T.flaps + ' ' + (s.flaps + 1) % 3, f: function () { kflap = (s.flaps + 1) % 3; } },
-      { t: '🛑 ' + T.brake + (kbrake ? ' ✓' : ''), f: function () { kbrake = !kbrake; } }];
+      { t: '🛑 ' + T.brake + (kbrake ? ' ✓' : ''), f: function () { kbrake = !kbrake; } }, { t: '📷 ' + T.cam + ': ' + T.cams[(camMode + 1) % CAMS], f: nextCam }];
     SPOTS.forEach(function (p, i) { a.push({ t: '📍 ' + (AR ? p.ar : p.en), f: function () { go(i); kgear = kflap = null; kbrake = false; } }); });
     a.push({ t: '✕ ' + T.exit, f: function () { try { L.quit && L.quit(); } catch (e) {} } }); return a; }
   function key(k, down) {
     if (!down) { delete keys[k]; return; }
-    if (!keys[k] && s) { if (k === 'g') kgear = !(s.gearWant > 0.5); if (k === 'f') kflap = (s.flaps + 1) % 3; }
+    if (!keys[k] && s) { if (k === 'c') nextCam(); if (k === 'g') kgear = !(s.gearWant > 0.5); if (k === 'f') kflap = (s.flaps + 1) % 3; }
     keys[k] = 1; audio();
     if (menu) { var n = items().length; if (k === 'ArrowDown') menuAt = (menuAt + 1) % n; else if (k === 'ArrowUp') menuAt = (menuAt + n - 1) % n; else if (k === 'Enter') { var it = items()[menuAt]; menu = false; if (it) it.f(); } showMenu(); }
     else if (k === 'Enter') { menu = true; menuAt = 1; showMenu(); }
@@ -124,7 +141,8 @@
     if (klevel) { klevel = false; inp.level = true; }
     if (p[3] !== lvlSeq) { lvlSeq = p[3]; inp.level = true; }
     if (p[4] !== goSeq) { goSeq = p[4]; go(+p[5]); menu = false; showMenu(); kgear = kflap = null; inp.gear = inp.flaps = null; }
-    var m = p[6] === '1'; if (p[8] === '1' && m !== menu) { menu = m; menuAt = 5 + spot; showMenu(); }
+    var m = p[6] === '1'; if (p[8] === '1' && m !== menu) { menu = m; menuAt = 6 + spot; showMenu(); }
+    if (p[13] !== undefined && p[13] !== camSeq) { if (camSeq !== '0' || p[13] !== '0') nextCam(); camSeq = p[13]; }
     return inp;
   }
 
@@ -166,7 +184,7 @@
     camRange += ((92 + s.v * 0.16) * (1 - lowK) + (68 + s.v * 0.07) * lowK - camRange) * Math.min(1, dt * 1.2);
     view.s = s; view.camH = camH + noise(now / 1000 * 9, 1) * shake * 0.007; view.aimUp = 5 * lowK; view.ground = groundH; view.camE = (11 + 8 * lowK) * D - camP * 0.35 - noise(now / 1000 * 11, 4) * shake * 0.011; view.camR = camR * 0.22;
     view.others = others; view.otherAt = otherAt;
-    view.range = camRange; view.fov = (58 + F.clamp(s.v / F.VMAX, 0, 1) * 10) * D; view.guides = !s.onGround; view.now = now; view.dt = dt; view.fps = fps; view.started = started;
+    view.range = camRange; view.fov = (58 + F.clamp(s.v / F.VMAX, 0, 1) * 10) * D; view.guides = !s.onGround; view.now = now; view.dt = dt; view.fps = fps; view.started = started; pose(now);
     fpsN++; if (now - fpsAt > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsAt)); fpsN = 0; fpsAt = now; }
     if (now - hudAt >= (B.slowHud ? 160 : L.pc ? 0 : 80)) { hudAt = now; hud(); }          // every frame on a computer, less often where drawing is dear
     if (now - tellAt > 500) { tellAt = now; tell('on|' + Math.round(s.v * 3.6) + '|' + Math.round(s.alt) + '|' + Math.round(s.hdg / D) + '|' + B.mode + '|' + spot + '|' + Math.round(s.thr * 100) + '|' + (s.onGround ? 1 : 0) + '|' + (ready ? 1 : 0) + '|' + (s.gearWant > 0.5 ? 1 : 0) + '|' + s.flaps + '|' + s.touch + '|' + (ap && ap.show ? Math.round(ap.dist) : '')); }
@@ -175,10 +193,51 @@
 
   /* ---- the instruments, drawn over the picture ---- */
   function box(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  /* ---- the cockpit, drawn after the one in the Children's Museum's airliner: a dark shield with a row of lit square buttons, slim window posts, and a panel of round dials ---- */
+  function dial(g, x, y, r, u, label, val, lo, hi, text, warn) {
+    g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#3a3f46'; g.lineWidth = 3 * u; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2 * u; for (var i = 0; i <= 10; i++) { var a = (-225 + i * 27) * D; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86); g.lineTo(x + Math.cos(a) * r * (i % 5 ? 0.76 : 0.68), y + Math.sin(a) * r * (i % 5 ? 0.76 : 0.68)); g.stroke(); }
+    var k = F.clamp((val - lo) / (hi - lo), 0, 1), an = (-225 + k * 270) * D; g.strokeStyle = warn ? '#ff5a4f' : '#ffb02e'; g.lineWidth = 4 * u; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * r * 0.78, y + Math.sin(an) * r * 0.78); g.stroke();
+    g.fillStyle = '#c9d2de'; g.beginPath(); g.arc(x, y, r * 0.09, 0, 7); g.fill();
+    g.textAlign = 'center'; g.fillStyle = warn ? '#ff8a80' : '#fff'; g.font = 'bold ' + Math.round(r * 0.36) + 'px L, sans-serif'; g.fillText(text, x, y + r * 0.42); g.fillStyle = '#9fb0c6'; g.font = Math.round(r * 0.2) + 'px L, sans-serif'; g.fillText(label, x, y - r * 0.38);
+  }
+  function cockpit(g, W, H, u, glass, gold) {
+    var top = H * 0.60, body = '#191b1f', edge = '#2b2f36';
+    // window posts and the brow over the windows
+    g.fillStyle = body; g.fillRect(0, 0, W, 12 * u); g.fillRect(W / 2 - 9 * u, 0, 18 * u, top);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.085, 0); g.lineTo(W * 0.035, top); g.lineTo(0, top); g.fill(); g.beginPath(); g.moveTo(W, 0); g.lineTo(W * 0.915, 0); g.lineTo(W * 0.965, top); g.lineTo(W, top); g.fill();
+    g.beginPath(); g.moveTo(W * 0.27, 0); g.lineTo(W * 0.285, 0); g.lineTo(W * 0.255, top); g.lineTo(W * 0.24, top); g.fill(); g.beginPath(); g.moveTo(W * 0.73, 0); g.lineTo(W * 0.715, 0); g.lineTo(W * 0.745, top); g.lineTo(W * 0.76, top); g.fill();
+    // the shield, curved over the panel, and the panel under it
+    g.beginPath(); g.moveTo(0, top + 6 * u); g.quadraticCurveTo(W / 2, top - 30 * u, W, top + 6 * u); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fillStyle = body; g.fill();
+    g.strokeStyle = edge; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(0, top + 6 * u); g.quadraticCurveTo(W / 2, top - 30 * u, W, top + 6 * u); g.stroke();
+    var by = top + 10 * u; g.fillStyle = '#23262c'; g.fillRect(W * 0.04, by, W * 0.92, 34 * u);
+    // the row of square lit buttons: wheels, flaps, brakes, sound and the autopilot's light among them
+    var lit = ['#27d17c', '#27d17c', '#3b8cff', '#27d17c', '#3b8cff', '#ffb02e', '#27d17c', '#3b8cff', '#27d17c', '#27d17c', '#3b8cff', '#27d17c'], on = [s.gear > 0.9, s.gear > 0.9, s.flapPos > 0.5, s.flapPos > 1.5, s.level > 0, s.brake, true, true, !s.stall, !s.over, sndOn, ready];
+    for (var i = 0; i < lit.length; i++) { var bx = W * 0.07 + i * (W * 0.86 / lit.length) + (i >= 6 ? W * 0.012 : -W * 0.012); g.fillStyle = on[i] ? lit[i] : '#34383f'; g.fillRect(bx, by + 7 * u, 22 * u, 20 * u); g.strokeStyle = '#0c0d10'; g.lineWidth = 2 * u; g.strokeRect(bx, by + 7 * u, 22 * u, 20 * u); }
+    var py = by + 40 * u, ph = H - py; g.fillStyle = '#0f1114'; g.fillRect(W * 0.03, py, W * 0.94, ph); g.strokeStyle = edge; g.strokeRect(W * 0.03, py, W * 0.94, ph);
+    var r = Math.min(ph * 0.42, W * 0.058), cy = py + ph * 0.5, hd = ((s.hdg / D) % 360 + 360) % 360;
+    dial(g, W * 0.115, cy, r, u, T.kmh, s.v * 3.6, 0, 1100, '' + Math.round(s.v * 3.6), s.stall || s.over);
+    dial(g, W * 0.60, cy, r, u, T.m, s.alt % 1000, 0, 1000, '' + Math.round(s.alt), false);
+    dial(g, W * 0.725, cy, r, u, '±', s.vs, -30, 30, (s.vs >= 0 ? '+' : '−') + Math.abs(s.vs).toFixed(1), s.vs < -12);
+    dial(g, W * 0.85, cy, r, u, T.thr, s.thr * 100, 0, 100, Math.round(s.thr * 100) + '%', false);
+    // the attitude ball, large, in front of the pilot
+    var ax = W * 0.255, ar = r * 1.18; g.save(); g.beginPath(); g.arc(ax, cy, ar, 0, 7); g.clip(); g.translate(ax, cy); g.rotate(-s.roll); var off = F.clamp(s.show / (30 * D), -1, 1) * ar;
+    g.fillStyle = '#3d8fe0'; g.fillRect(-ar * 2, -ar * 2 + off, ar * 4, ar * 2); g.fillStyle = '#8a5a2b'; g.fillRect(-ar * 2, off, ar * 4, ar * 2); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.beginPath(); g.moveTo(-ar * 2, off); g.lineTo(ar * 2, off); g.stroke();
+    g.lineWidth = 1.5 * u; g.font = Math.round(ar * 0.16) + 'px L, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'left'; for (var k = -3; k <= 3; k++) if (k) { var yy = off - k * ar / 3; g.beginPath(); g.moveTo(-ar * 0.28, yy); g.lineTo(ar * 0.28, yy); g.stroke(); g.fillText('' + Math.abs(k) * 10, ar * 0.33, yy); }
+    g.restore(); g.strokeStyle = gold; g.lineWidth = 4 * u; g.beginPath(); g.moveTo(ax - ar * 0.6, cy); g.lineTo(ax - ar * 0.2, cy); g.lineTo(ax, cy + ar * 0.13); g.lineTo(ax + ar * 0.2, cy); g.lineTo(ax + ar * 0.6, cy); g.stroke(); g.strokeStyle = '#3a3f46'; g.lineWidth = 3 * u; g.beginPath(); g.arc(ax, cy, ar, 0, 7); g.stroke();
+    // the compass card, turning under a fixed mark
+    var cx = W * 0.43, cr = r * 1.1; g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(cx, cy, cr, 0, 7); g.fill(); g.strokeStyle = '#3a3f46'; g.lineWidth = 3 * u; g.stroke(); g.save(); g.translate(cx, cy); g.rotate(-s.hdg);
+    g.textAlign = 'center'; g.font = 'bold ' + Math.round(cr * 0.24) + 'px L, sans-serif'; for (var q = 0; q < 12; q++) { g.save(); g.rotate(q * 30 * D); g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(0, -cr * 0.9); g.lineTo(0, -cr * 0.78); g.stroke();
+      if (q % 3 === 0) { g.fillStyle = gold; g.fillText(q === 0 ? T.N : q === 3 ? T.E : q === 6 ? T.S : T.W, 0, -cr * 0.56); } g.restore(); }
+    g.restore(); g.fillStyle = gold; g.beginPath(); g.moveTo(cx, cy - cr * 0.98); g.lineTo(cx - 7 * u, cy - cr * 1.16); g.lineTo(cx + 7 * u, cy - cr * 1.16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(cr * 0.3) + 'px L, sans-serif'; g.fillText(('00' + Math.round(hd) % 360).slice(-3) + '°', cx, cy + cr * 0.04);
+    g.textBaseline = 'middle';
+  }
   function hud() {
     var now = performance.now(), cv = $('hud'), g = cv.getContext('2d'), W = cv.width, H = cv.height, u = H / 540, f = function (px, bold) { g.font = (bold ? 'bold ' : '') + Math.round(px * u) + 'px L, sans-serif'; };
     g.clearRect(0, 0, W, H); g.textBaseline = 'middle';
     var glass = 'rgba(8,16,36,.62)', line = 'rgba(255,255,255,.9)', gold = '#f2c14e';
+    var pit = camMode === 1; if (pit) cockpit(g, W, H, u, glass, gold);
+    if (!pit) {
     // heading tape
     var hd = s.hdg / D, tw = 380 * u, tx = W / 2 - tw / 2, ty = 16 * u, th = 46 * u;
     g.fillStyle = glass; box(g, tx, ty, tw, th, 10 * u); g.fill(); g.save(); box(g, tx, ty, tw, th, 10 * u); g.clip();
@@ -219,6 +278,7 @@
       if (moving) { g.fillStyle = '#ffb02e'; g.fill(); } else if (s.gear >= 0.98) { g.fillStyle = '#39d353'; g.fill(); } else { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2 * u; g.stroke(); }
       g.fillStyle = i < Math.round(s.flapPos) ? gold : 'rgba(255,255,255,.22)'; if (i < 2) g.fillRect(px + (126 + i * 28) * u, py + 29 * u, 22 * u, 13 * u); }
     g.fillStyle = s.brake ? '#ff5a4f' : 'rgba(255,255,255,.25)'; f(15, true); g.fillText(T.brake, px + 250 * u, py + 27 * u);
+    }
     // coming in to land: four lights (two white and two red is right), the runway's side, and how far it is
     if (ap && ap.show && !s.onGround && ap.dist > -300) { var ax = W / 2 - 150 * u, ay = 122 * u; g.fillStyle = glass; box(g, ax, ay, 300 * u, 62 * u, 12 * u); g.fill();
       for (var j = 0; j < 4; j++) { g.beginPath(); g.arc(ax + (26 + j * 24) * u, ay + 20 * u, 9 * u, 0, 7); g.fillStyle = j < 4 - ap.lights ? '#ff4336' : '#ffffff'; g.fill(); }

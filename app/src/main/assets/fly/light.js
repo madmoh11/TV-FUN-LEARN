@@ -161,9 +161,8 @@
     // finish at most two tiles a frame, so the picture never stalls
     var done = 0; for (var k in tiles) { t = tiles[k]; if (t.state === 2 && done < 2) { if (build(t)) { upload(t); t.state = 3; done++; } } }
     // the camera, behind and above the plane, which sits at the origin
-    var ce = Math.cos(v.camE), back = [-Math.sin(v.camH) * ce, -Math.cos(v.camH) * ce, Math.sin(v.camE)], eye = [back[0] * v.range, back[1] * v.range, back[2] * v.range + (v.aimUp || 0)];          // aimed a little above the plane, so the plane sits low in the picture
-    var right = unit(cross([0, 0, 1], back)), up = cross(back, right), c = Math.cos(v.camR), sn = Math.sin(v.camR);
-    var r2 = [right[0] * c - up[0] * sn, right[1] * c - up[1] * sn, right[2] * c - up[2] * sn], u2 = [up[0] * c + right[0] * sn, up[1] * c + right[1] * sn, up[2] * c + right[2] * sn];
+    // the camera, wherever the simulator has put it: behind the plane, in the cockpit, over the wing or alongside
+    var eye = v.eye, back = [-v.dir[0], -v.dir[1], -v.dir[2]], r2 = unit(cross(v.dir, v.up)), u2 = cross(r2, v.dir), eyeD = Math.hypot(eye[0], eye[1], eye[2]);
     var view = viewFrom(eye, r2, u2, back, true), rot = viewFrom(eye, r2, u2, back, false);
     gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.clearColor(HAZE[0], HAZE[1], HAZE[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // sky first, with no depth
@@ -210,8 +209,8 @@
       gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / fogDist); gl.uniform4f(pFlat.uCol, 0.22, 1, 0.42, 0.6); gl.uniform3f(pFlat.uOff, ribbonAt.x - px, ribbonAt.y - py, -s.alt);
       gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.enableVertexAttribArray(pFlat.aPos); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 12); gl.disable(gl.BLEND); }
     // the plane has a depth range of its own, tight around it, so its painted lines sit cleanly on its skin
-    vp = mul(perspective(fovy, aspect, Math.max(3, v.range - 60), v.range + 90), view); gl.clear(gl.DEPTH_BUFFER_BIT);
-    if (parts.length) { // the plane's own directions on the map: nose, right wing, and up, rolled about the nose
+    vp = mul(perspective(fovy, aspect, Math.max(0.6, eyeD - 60), eyeD + 90), view); gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (parts.length && !v.hidePlane) { // the plane's own directions on the map: nose, right wing, and up, rolled about the nose
       var ch = Math.cos(s.hdg), sh = Math.sin(s.hdg), cp = Math.cos(s.show), sp = Math.sin(s.show), f = [sh * cp, ch * cp, sp], r0 = [ch, -sh, 0], u0 = cross(r0, f), cr = Math.cos(s.roll), sr = Math.sin(s.roll);
       var rw = [r0[0] * cr - u0[0] * sr, r0[1] * cr - u0[1] * sr, r0[2] * cr - u0[2] * sr], uw = [u0[0] * cr + r0[0] * sr, u0[1] * cr + r0[1] * sr, u0[2] * cr + r0[2] * sr];
       var m = new Float32Array([-rw[0], -rw[1], -rw[2], 0, uw[0], uw[1], uw[2], 0, f[0], f[1], f[2], 0, 0, 0, 0, 1]);          // the model's +X is its left wing, +Y up, +Z the nose

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var G = 9.81, R = 6371000, D = Math.PI / 180;
-  var VMAX = 235, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
+  var VMAX = 290, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function wrap(a) { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; }
   /** The shortest way round from angle a to angle b. */
@@ -11,7 +11,7 @@
 
   /** A plane at a place. speed 0 on the ground, or flying level. */
   function start(latDeg, lonDeg, alt, hdgDeg, speed) {
-    return { lat: latDeg * D, lon: lonDeg * D, alt: alt, hdg: wrap(hdgDeg * D), pitch: 0, roll: 0, v: speed, vs: 0, thr: speed > 0 ? 0.6 : 0,
+    return { lat: latDeg * D, lon: lonDeg * D, alt: alt, hdg: wrap(hdgDeg * D), pitch: 0, roll: 0, v: speed, vs: 0, thr: speed > 0 ? Math.min(1, speed / VMAX + 0.12) : 0,
       ix: 0, iy: 0, onGround: false, level: 0, bump: 0, stall: false, show: 0,
       gear: speed > 0 ? 0 : 1, gearWant: speed > 0 ? 0 : 1, flaps: 0, flapPos: 0, brake: false, belly: false, touch: 0, touchVs: 0, vstall: VSTALL, over: false };
   }
@@ -56,7 +56,7 @@
     s.vs += (wantVs - s.vs) * Math.min(1, dt * 2.6);
 
     // speed: the engines pull toward the throttle's speed, climbing costs speed and diving gives it back
-    var acc = (s.thr * VMAX - s.v) * 0.22 - G * Math.sin(s.pitch) * 0.55;
+    var acc = (s.thr * VMAX - s.v) * 0.26 - G * Math.sin(s.pitch) * 0.55;
     acc -= s.v * (0.02 * s.gear + 0.018 * s.flapPos + (s.brake && !s.onGround ? 0.05 : 0)) * (s.over ? 1.8 : 1);      // wheels, flaps and air brakes all hold it back
     if (s.onGround) { acc = (s.thr * VMAX - s.v) * 0.14 - s.v * 0.012 * s.flapPos; if (s.thr < 0.06) acc -= 5; if (s.brake) acc -= 13; if (s.belly) acc -= 16; }   // slow to roll; brakes, or the belly, stop it
     s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);

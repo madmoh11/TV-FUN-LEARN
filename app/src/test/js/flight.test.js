@@ -3,7 +3,7 @@ const F = require('../../main/assets/fly/core.js'), assert = require('assert');
 const run = (s, inp, secs, ground) => { for (let i = 0; i < secs * 50; i++) F.step(s, inp, 0.02, ground); return s; };
 const deg = r => r * 180 / Math.PI;
 
-let s = run(F.start(31.95, 35.9, 2000, 90, 150), { x: 0, y: 0, thr: 0.64 }, 30, 900);
+let s = run(F.start(31.95, 35.9, 2000, 90, 150), { x: 0, y: 0, thr: 150 / F.VMAX }, 30, 900);
 assert(Math.abs(s.alt - 2000) < 60, 'hands off, it flies level: ' + s.alt);
 assert(Math.abs(deg(s.hdg) - 90) < 1 && s.lon > 35.9 * F.D, 'heading east moves east');
 assert(Math.abs(s.v - 150) < 12, 'and holds its speed: ' + s.v);
@@ -44,11 +44,11 @@ assert(Math.abs(F.turn(350 * F.D, 10 * F.D) - 20 * F.D) < 1e-9 && Math.abs(F.tur
 
 // wheels, flaps and brakes
 s = F.start(31.95, 35.9, 2000, 0, 150); assert(s.gear === 0, 'it starts in the air with the wheels up');
-run(s, { x: 0, y: 0, thr: 0.64, gear: true }, 4, 900); assert(s.gear === 1, 'the wheels take a moment and come down: ' + s.gear);
-let clean = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64 }, 30, 900).v, dirty = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64, gear: true, flaps: 2 }, 30, 900).v;
+run(s, { x: 0, y: 0, thr: 150 / F.VMAX, gear: true }, 4, 900); assert(s.gear === 1, 'the wheels take a moment and come down: ' + s.gear);
+let clean = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX }, 30, 900).v, dirty = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX, gear: true, flaps: 2 }, 30, 900).v;
 assert(dirty < clean - 15, 'wheels and flaps slow the plane: ' + clean + ' ' + dirty);
-s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 0.24, flaps: 2 }, 3, 900); assert(!s.stall, 'with full flaps it still flies at 200 km/h');
-s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 0.24, flaps: 0 }, 3, 900); assert(s.stall, 'without flaps it does not');
+s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 0.19, flaps: 2 }, 3, 900); assert(!s.stall, 'with full flaps it still flies at 200 km/h');
+s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 0.19, flaps: 0 }, 3, 900); assert(s.stall, 'without flaps it does not');
 s = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); s.onGround = true; run(s, { x: 0, y: 0, thr: 0, gear: false }, 5, 730); assert(s.gear === 1, 'the wheels cannot be raised while it stands on them');
 const stop = brake => { const p = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); p.onGround = true; p.v = 70; let t = 0; while (p.v > 1 && t < 200) { F.step(p, { x: 0, y: 0, thr: 0, brake }, 0.02, 730); t += 0.02; } return t; };
 assert(stop(true) < stop(false) * 0.6, 'the brakes stop it much sooner: ' + stop(true) + ' ' + stop(false));
@@ -69,7 +69,7 @@ s = F.start(31.7322, 36.0075, 1200, 261.4, 80); a = F.approach(s, RW); assert(Ma
 assert(!F.approach(F.start(31.95, 35.9, 2000, 0, 150), RW).show && !F.approach(F.start(31.9, 35.9, 719, 81, 0), RW).on, 'far away there is no aid, and off the runway is off');
 
 // too fast for the flaps or the wheels
-s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64, flaps: 2 }, 1.5, 900); assert(s.over, 'flaps out at 540 km/h is too fast');
+s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX, flaps: 2 }, 1.5, 900); assert(s.over, 'flaps out at 540 km/h is too fast');
 s = run(F.start(31.95, 35.9, 2000, 0, 80), { x: 0, y: 0, thr: 0.3, flaps: 2, gear: true }, 4, 900); assert(!s.over, 'at 290 km/h they are fine');
 // the landing score
 s = F.start(31.7267, 35.9696, 719 + F.GEAR, 81.4, 60); const P = (d, side) => { const hd = RWH; return [31.7267 + (d * Math.cos(hd) - side * Math.sin(hd)) / 6371000 / F.D, 35.9696 + (d * Math.sin(hd) + side * Math.cos(hd)) / (6371000 * Math.cos(31.7267 * F.D)) / F.D]; };
@@ -84,7 +84,7 @@ for (let i = 0; i < 100; i++) for (let k = 0; k < 12; k++) F.step(a2, { x: 0.5, 
 assert(Math.abs(a1.alt - a2.alt) < 1e-6 && Math.abs(a1.hdg - a2.hdg) < 1e-9, 'fixed steps give one answer whatever the frame rate');
 
 // wind
-let calm = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64 }, 20, 900), windy = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0.64, wind: { e: 15, n: 0 } }, 20, 900);
+let calm = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX }, 20, 900), windy = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX, wind: { e: 15, n: 0 } }, 20, 900);
 assert(Math.abs(windy.lat - calm.lat) < 1e-7 && windy.lon > calm.lon + 250 / (6371000 * Math.cos(31.95 * F.D)), 'a wind from the west carries the plane east: ' + (windy.lon - calm.lon));
 assert(windy.gs > calm.gs && windy.track > 0.05 && windy.track < 0.2 && Math.abs(windy.v - calm.v) < 1e-9, 'its path over the land leans downwind while its airspeed is unchanged');
 s = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); s.onGround = true; const lon0 = s.lon; run(s, { x: 0, y: 0, thr: 0, wind: { e: 20, n: 0 } }, 10, 730); assert(s.lon === lon0, 'standing on its wheels it is not blown along');

@@ -103,9 +103,10 @@
       if (!gearNode && plane.ready) try { gearNode = plane.getNode('gear'); } catch (e) {}
       if (gearNode) { gearNode.show = s.gear > 0.03; gearNode.matrix = C.Matrix4.fromTranslation(new C.Cartesian3(0, (1 - s.gear) * 2.3, 0), gearM); } }      // the wheels fold up into the body
     C.Transforms.eastNorthUpToFixedFrame(pos, C.Ellipsoid.WGS84, enu);
-    if (v.aimUp) C.Matrix4.multiplyByTranslation(enu, new C.Cartesian3(0, 0, v.aimUp), enu);          // the camera looks a little above the plane, so the plane sits low in the picture
-    cam.lookAtTransform(enu, new C.HeadingPitchRange(v.camH, -v.camE, v.range));
-    cam.twistRight(v.camR);
+    // the camera, wherever the simulator has put it, measured east, north and up from the plane
+    cam.lookAtTransform(enu, new C.Cartesian3(v.eye[0], v.eye[1], v.eye[2] || 0.01)); cam.position = new C.Cartesian3(v.eye[0], v.eye[1], v.eye[2]);
+    cam.direction = new C.Cartesian3(v.dir[0], v.dir[1], v.dir[2]); var rt = C.Cartesian3.normalize(C.Cartesian3.cross(cam.direction, new C.Cartesian3(v.up[0], v.up[1], v.up[2]), new C.Cartesian3()), new C.Cartesian3()); cam.right = rt; cam.up = C.Cartesian3.cross(rt, cam.direction, new C.Cartesian3());          // a square frame, or the sky is drawn skewed
+    if (plane) plane.show = !v.hidePlane; cam.frustum.near = v.hidePlane ? 0.5 : (compat ? 2 : 1);
     cam.frustum.fov = v.fov;
     // the air is as thick as the airport reports, and clouds stand where it says the cloud is
     if (!compat) { scene.fog.density = F.clamp(0.00028 * Math.pow(60000 / (v.fog || 60000), 0.9), 0.00028, 0.004); clouds(v); }
