@@ -84,6 +84,6 @@ class FlightActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         fun mime(p: String): String = when (p.substringAfterLast('.', "")) {
             "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "json" -> "application/json"; "wasm" -> "application/wasm"; "glb" -> "model/gltf-binary"
-            "png" -> "image/png"; "jpg" -> "image/jpeg"; "svg" -> "image/svg+xml"; "gif" -> "image/gif"; "xml" -> "application/xml"; "ttf" -> "font/ttf"; else -> "application/octet-stream" }
+            "png" -> "image/png"; "jpg" -> "image/jpeg"; "svg" -> "image/svg+xml"; "gif" -> "image/gif"; "xml" -> "application/xml"; "ttf" -> "font/ttf"; "mp3" -> "audio/mpeg"; else -> "application/octet-stream" }
     }
 }

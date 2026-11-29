@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.50
+
+- Flight simulator: **the captain's announcement.** As the plane lines up with the runway and comes down toward it,
+  a recorded announcement to the cabin plays, once for each approach, with the engines turned down under it. The mute
+  button silences it, and it stops when another place is chosen.
+
 ## 3.49
 
 Flight simulator: **the real sky**, from three free services the TV asks while a flight is on.

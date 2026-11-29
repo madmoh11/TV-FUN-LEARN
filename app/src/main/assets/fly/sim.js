@@ -51,9 +51,14 @@
     // how far one can see, and what the haze is made of
     var vis = w ? w.vis : 20000; view.fog = F.clamp(vis * 2.4, 5000, 60000); view.haze = !w ? 0 : w.kind === 'dust' ? 1 : w.kind === 'fog' ? 2 : w.kind === 'rain' ? 3 : 0;
     var cover = w && w.cover ? w.cover : (env.cloud || 0); view.cover = cover; view.cloudBase = cover < 8 ? null : (w && w.base > 0 ? RW.elev + w.base : g + 2300); }
+  /* ---- the captain's announcement, played once as the plane settles onto the approach; the engines are turned down under it ---- */
+  var ann = null, annSaid = false;
+  function announce() { if (annSaid) return; annSaid = true; if (!sndOn) return; try { if (!ann) { ann = new Audio('captain.mp3'); ann.preload = 'auto'; } ann.currentTime = 0; ann.volume = 1; var p = ann.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  function hush() { try { if (ann && !ann.paused) ann.pause(); } catch (e) {} }
+  function speaking() { return !!ann && !ann.paused && !ann.ended; }
   var gpwsSaid = 0;
   /** A few words said aloud, where the screen's browser has a voice. */
-  function voice(t) { try { if (!sndOn || !window.speechSynthesis) return; var u = new SpeechSynthesisUtterance(t); u.lang = AR ? 'ar-SA' : 'en-US'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  function voice(t) { try { if (!sndOn || !window.speechSynthesis || (speaking() && /^\d+$/.test(t))) return; var u = new SpeechSynthesisUtterance(t); u.lang = AR ? 'ar-SA' : 'en-US'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
   var STEP = 1 / 120, stepLeft = 0, crashAt = 0, best = 0, lastScore = -1, called = 9999; try { best = +localStorage.flyBest || 0; } catch (e) {}
   function noise(t, k) { return Math.sin(t * 1.7 + k) * 0.5 + Math.sin(t * 3.1 + k * 2) * 0.3 + Math.sin(t * 5.3 + k * 3) * 0.2; }
   var view = { fog: 60000, haze: 0, cover: 0, cloudBase: null, others: [], s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
@@ -65,7 +70,7 @@
       s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.4; s.pitch = -3 * D; }
     else { // arrive from a little way off, already flying toward the landmark
       var back = 2600, h = p.hdg * D; s = F.start(p.lat - back * Math.cos(h) / 6371000 / D, p.lon - back * Math.sin(h) / (6371000 * Math.cos(p.lat * D)) / D, base + 420, p.hdg, 135); }
-    groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; if (B && B.moved) B.moved(p);
+    groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); annSaid = false; if (B && B.moved) B.moved(p);
   }
   /** The land under the plane, asked for about every forty metres flown when low, and the land a few seconds ahead, for the warning. */
   var aheadH = null, aheadAt = 0, gpws = false;
@@ -141,6 +146,10 @@
     if (s.stall) shake = Math.max(shake, 0.22); if (s.onGround && s.v > 8) shake = Math.max(shake, s.belly ? 0.5 : 0.05 + s.v / 2500);
     shake *= Math.exp(-dt * 3.2); sound();
     if (crashAt && now - crashAt > 3500) { crashAt = 0; go(spot); }
+    // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
+    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300) announce();
+    else if (annSaid && !s.onGround && (!ap || !ap.show) && !speaking()) annSaid = false;
+    if (!sndOn || crashAt) hush();
     // the last metres are called out, as they are in a real cockpit
     var agl = groundH == null ? 9999 : s.alt - groundH - F.GEAR;
     if (!s.onGround && s.vs < -0.5 && ap && ap.show) { var marks = [100, 50, 30, 20, 10]; for (var mi = 0; mi < marks.length; mi++) if (agl <= marks[mi] && called > marks[mi]) { called = marks[mi]; voice('' + marks[mi]); break; } }
@@ -255,7 +264,7 @@
   function sound() {
     if (!au) { audio(); if (!au) return; }
     var t = AC.currentTime, k = 0.09, set = function (p, v) { p.setTargetAtTime(v, t, k); }, sp = F.clamp(s.v / F.VMAX, 0, 1.1);
-    set(au.master.gain, sndOn && ready ? 0.85 : 0);
+    set(au.master.gain, sndOn && ready ? (speaking() ? 0.3 : 0.85) : 0);
     set(au.roar.f.frequency, 170 + s.thr * 560); set(au.roar.g.gain, 0.05 + s.thr * 0.24); set(au.rumble.g.gain, 0.12 + s.thr * 0.3 + (s.onGround ? Math.min(0.3, s.v / 250) : 0));
     set(au.o1.frequency, 190 + s.thr * 1250); set(au.o2.frequency, 290 + s.thr * 1900); set(au.whine.g.gain, 0.003 + s.thr * 0.018);
     set(au.wind.g.gain, sp * sp * 0.28 + (s.gear * 0.05 + s.flapPos * 0.03) * sp);
