@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.62
+
+Flight simulator: twenty more recorded voices.
+
+- **The captain** welcomes the cabin when the flight opens, speaks once the plane has climbed away, points out the
+  Abdali towers and Abdoun Bridge, warns of rough air, remarks on the city's lights at night, explains a go-around,
+  and says a word after a soft or a hard landing and once the plane has stopped on the runway.
+- **Missions** open with their own briefing (the licence, the tour, the crosswind and the fog) and end with "well done".
+- **The cockpit's warnings are recorded too**: too slow, terrain, wheels still up near the runway, too fast for the
+  flaps or wheels, and "rotate" at take-off speed.
+
 ## 3.61
 
 - Flight simulator: in the **engine-out emergency** the captain's announcement of the failure plays as the mission
