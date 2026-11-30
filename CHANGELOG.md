@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.60
+
+- Flight simulator: **the microphone is off until asked.** It no longer listens all the time. Press the remote's
+  microphone button, or choose "speak a command" in the list, and it listens for one phrase and stops.
+
 ## 3.59
 
 Flight simulator: take-off and landing by an airliner's real figures.

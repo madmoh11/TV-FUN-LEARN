@@ -54,11 +54,10 @@ class FlightActivity : Activity() {
             w.loadUrl("https://$HOST/fly/tv.html")
         } catch (e: Throwable) { Flight.tell("err|noweb"); Flight.stop(); finish(); return }      // a TV without a system web view
         ui.postDelayed(watch, 400)
-        ui.postDelayed({ listen() }, 3000)
     }
 
-    /* Spoken commands: the TV's speech recogniser listens while the flight is on and hands each finished phrase to the page.
-       Nothing is recorded or kept; a TV without a recogniser or without leave to use the microphone simply flies without them. */
+    /* Spoken commands: the microphone is off until the remote's microphone button is pressed (or "speak a command" is chosen in the list);
+       then the TV's speech recogniser listens for one phrase, hands it to the page, and stops. Nothing is recorded or kept; a TV without a recogniser or without leave to use the microphone simply flies without them. */
     private var sr: android.speech.SpeechRecognizer? = null; private var wantEars = false; private var fails = 0; private var asked = false
     private fun listen() {
         wantEars = true
@@ -68,10 +67,10 @@ class FlightActivity : Activity() {
             if (sr == null) sr = android.speech.SpeechRecognizer.createSpeechRecognizer(applicationContext).also { it.setRecognitionListener(object : android.speech.RecognitionListener {
                 override fun onResults(b: android.os.Bundle?) { fails = 0
                     (b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()).take(3).forEach { t -> if (t.isNotBlank()) web?.evaluateJavascript("window.flyHeard&&flyHeard(" + org.json.JSONObject.quote(t) + ")", null) }
-                    again(200) }
+                    wantEars = false }
                 override fun onError(e: Int) { if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { wantEars = false; return }
                     if (e != android.speech.SpeechRecognizer.ERROR_NO_MATCH && e != android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) fails++
-                    if (fails > 8) wantEars = false else again(if (e == android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 900 else 350) }
+                    wantEars = false; web?.evaluateJavascript("window.flyEar&&flyEar(0)", null) }
                 override fun onPartialResults(b: android.os.Bundle?) {}; override fun onReadyForSpeech(p: android.os.Bundle?) {}; override fun onBeginningOfSpeech() {}; override fun onRmsChanged(r: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}; override fun onEndOfSpeech() {}; override fun onEvent(t: Int, p: android.os.Bundle?) {} }) }
             begin()
@@ -80,8 +79,7 @@ class FlightActivity : Activity() {
     private fun begin() {
         val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-JO").putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3).putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
-        try { sr?.startListening(i) } catch (e: Throwable) { wantEars = false } }
-    private fun again(ms: Long) { ui.postDelayed({ if (wantEars && web != null) begin() }, ms) }
+        try { sr?.cancel(); sr?.startListening(i); web?.evaluateJavascript("window.flyEar&&flyEar(1)", null) } catch (e: Throwable) { wantEars = false } }
     private fun deaf() { wantEars = false; try { sr?.cancel() } catch (e: Throwable) { } }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) { super.onRequestPermissionsResult(code, perms, res); if (code == 7 && res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) listen() }
 
@@ -89,11 +87,16 @@ class FlightActivity : Activity() {
     override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
         val name = when (e.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"; android.view.KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"
             android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"; android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> "Enter"; else -> null }
+        // the remote's microphone button: one press, one spoken command
+        if (e.keyCode == android.view.KeyEvent.KEYCODE_SEARCH || e.keyCode == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || e.keyCode == android.view.KeyEvent.KEYCODE_ASSIST) { if (e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0) listen(); return true }
         if (name != null) { if (e.repeatCount == 0) web?.evaluateJavascript("window.flyKey&&flyKey('$name'," + (if (e.action == android.view.KeyEvent.ACTION_DOWN) 1 else 0) + ")", null); return true }
         if (e.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
             if (e.action == android.view.KeyEvent.ACTION_DOWN) Flight.nudge(if (e.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) 4 else -4); return true }
         return super.dispatchKeyEvent(e)
     }
+
+    /** Android TV hands the microphone button to the screen in front as a search request: here it means "listen for a command". */
+    override fun onSearchRequested(): Boolean { listen(); return true }
 
     /** A file of the page, straight from the app's assets. */
     private fun open(u: Uri): WebResourceResponse {
