@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.65
+
+Flight simulator: twelve more recorded voices, for the rest of Jordan.
+
+- The captain announces the approach to **Marka** and to **Aqaba** and the landing at each, as at Queen Alia.
+- **Round Jordan** opens with its own briefing, introduces the legs to Aqaba and home, and ends with its own "well done".
+- Four landmarks on the way south are pointed out from any height: **Karak**, **Petra**, **Wadi Rum** and the **Red Sea**
+  at Aqaba.
+
 ## 3.64
 
 Flight simulator: Jordan's other airports.

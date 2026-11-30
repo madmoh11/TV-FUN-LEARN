@@ -71,7 +71,9 @@
     var cover = w && w.cover ? w.cover : (env.cloud || 0); view.cover = cover; view.cloudBase = cover < 8 ? null : (w && w.base > 0 ? RW.elev + w.base : g + 2300); }
   /* ---- the captain's two announcements, each played once: before take-off, and as the plane settles onto the approach; the engines are turned down under it ---- */
   var clips = {}, said = {}, ann = null;
-  var AREAS = [{ clip: 'abdali', lat: 31.9634, lon: 35.9065, r: 1500, elev: 940 }, { clip: 'abdoun', lat: 31.9482, lon: 35.8825, r: 1300, elev: 880 }, { clip: 'downtown', lat: 31.9544, lon: 35.9349, r: 1700, elev: 850 }, { clip: 'deadsea', lat: 31.56, lon: 35.48, r: 13000, elev: -430 }];
+  var APCLIP = { OJAI: 'captain', OJAM: 'marka_approach', OJAQ: 'aqaba_approach' }, LANDCLIP = { OJAI: 'landed', OJAM: 'marka_landed', OJAQ: 'aqaba_landed' };
+  var AREAS = [{ clip: 'karak', lat: 31.1805, lon: 35.7048, r: 8000, elev: 950, high: true }, { clip: 'petra', lat: 30.3285, lon: 35.4444, r: 17000, elev: 1000, high: true }, { clip: 'wadirum', lat: 29.58, lon: 35.42, r: 22000, elev: 950, high: true }, { clip: 'redsea', lat: 29.5, lon: 34.97, r: 24000, elev: 0, high: true },
+    { clip: 'abdali', lat: 31.9634, lon: 35.9065, r: 1500, elev: 940 }, { clip: 'abdoun', lat: 31.9482, lon: 35.8825, r: 1300, elev: 880 }, { clip: 'downtown', lat: 31.9544, lon: 35.9349, r: 1700, elev: 850 }, { clip: 'deadsea', lat: 31.56, lon: 35.48, r: 13000, elev: -430 }];
   /* Short recorded calls (a warning, "rotate"): each on its own player so it sounds over anything else, and no more often than its gap. */
   var warnAt = {};
   function warn(name, gap) { var t = performance.now(); if (warnAt[name] && t - warnAt[name] < gap) return; warnAt[name] = t; if (!sndOn) return;
@@ -212,11 +214,11 @@
     if (crashAt && now - crashAt > 4200) { crashAt = 0; if (mis && mis.i === 0 && mis.step >= 3) { var keep = mis; misGo = true; try { go(5); } finally { misGo = false; } mis = keep; mis.step = 3; mis.touch = s.touch; } else if (mis && mis.i === 5) { var keep5 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep5; mis.wait = false; mis.touch = s.touch; flewLeg = false; } else if (mis) startMission(mis.i, true); else go(spot); }
     mission(now, dt);
     // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
-    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && !mis && RW.id === 'OJAI' && calm(now)) announce('captain');
-    else if (said.captain && !s.onGround && (!ap || !ap.show) && !speaking()) said.captain = false;
+    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && (!mis || mis.i === 5) && calm(now)) { if (!said.apc) { said.apc = true; again(APCLIP[RW.id]); } }
+    else if (said.apc && !s.onGround && (!ap || !ap.show) && !speaking()) said.apc = false;
     // over the old city, and over the Dead Sea: the captain points each out, once for each visit
     if (ready && welcomed && !s.onGround && calm(now)) AREAS.forEach(function (a) { var d = Math.hypot((s.lat - a.lat * D) * 6371000, (s.lon - a.lon * D) * 6371000 * Math.cos(s.lat));
-      if (d < a.r && s.alt - (groundH == null ? a.elev : groundH) < 3500 && calm(now)) { announce(a.clip); annEnd = now; } else if (said[a.clip] && d > a.r * 2.2) said[a.clip] = false; });
+      if (d < a.r && (a.high || s.alt - (groundH == null ? a.elev : groundH) < 3500) && calm(now)) { announce(a.clip); annEnd = now; } else if (said[a.clip] && d > a.r * 2.2) said[a.clip] = false; });
     // the rest of what the captain and the cockpit say, each at its moment
     var aglV = s.alt - (groundH == null ? RW.elev : groundH), quiet = calm(now);
     if (ready && !welcomed) { welcomed = true; if (!mis && !(ap && ap.show) && !speaking()) { announce('welcome'); annEnd = now; quiet = false; } }
@@ -226,7 +228,7 @@
     if (ready && quiet && !s.onGround && Math.abs(wind.bump) > 3.2 && aglV > 200) announce('turbulence');
     if (!s.onGround && ap && ap.show && ap.dist < 4000 && ap.dist > 0 && aglV < 300) lowPass = true;          // low on the approach
     if (lowPass && !s.onGround && aglV > 380 && s.vs > 4) { lowPass = false; if (quiet && !mis) again('goaround'); } if (s.onGround) lowPass = false;
-    if (ready && quiet && !landedSaid && s.onGround && ap && ap.on && s.v < 14 && !crashAt && now > touchUntil - 2500) { landedSaid = true; if (!mis && RW.id === 'OJAI') again('landed'); }
+    if (ready && quiet && !landedSaid && s.onGround && ap && ap.on && s.v < 14 && !crashAt && now > touchUntil - 2500) { landedSaid = true; if ((!mis || (mis.i === 5 && !mis.done)) && LANDCLIP[RW.id]) again(LANDCLIP[RW.id]); }
     // the cockpit's own warnings
     if (!s.onGround && s.stall) warn('w_stall', 4500);
     if (!s.onGround && s.over) warn('w_fast', 6000);
@@ -271,11 +273,11 @@
     if (i === 1) { s.thr = 0.3; s.v = 120; s.alt = RINGALT; kthr = 0.3; }
     if (i === 3) { mis.variant = (hv + 1) % 3; if (mis.variant === 0) mis.wind = [(RWH / D + 80) % 360, 15]; else if (mis.variant === 1) mis.fog = 3200; else mis.sun = -25; }
     if (i === 4) { var b = onLine(-15000); s.lat = b[0] * D; s.lon = b[1] * D; s.alt = RW.elev + 1500; s.v = 95; s.thr = 0.2; s.pitch = -2 * D; s.gear = s.gearWant = 0; s.flaps = s.flapPos = 0; mis.maxThr = 0.2; kthr = 0.2; }
-    flewLeg = false; welcomed = true; if (i === 4) again('engine'); else if (same) { } else if (i === 0) again('licence'); else if (i === 1) again('tour'); else if (i === 3 && mis.variant === 0) again('crosswind'); else if (i === 3 && mis.variant === 1) again('fog'); else voice(AR ? MIS[i].ar : MIS[i].en); }          // the captain tells the cabin an engine has failed, each time the emergency begins
+    flewLeg = false; welcomed = true; if (i === 4) again('engine'); else if (same) { } else if (i === 0) again('licence'); else if (i === 1) again('tour'); else if (i === 5) again('jordan_start'); else if (i === 3 && mis.variant === 0) again('crosswind'); else if (i === 3 && mis.variant === 1) again('fog'); else voice(AR ? MIS[i].ar : MIS[i].en); }          // the captain tells the cabin an engine has failed, each time the emergency begins
   function mNote(t, ms) { mis.note = t; mis.noteUntil = performance.now() + (ms || 4000); voice(t); }
   function mNext(t) { mis.step++; mis.hold = 0; mNote(t || T.mnext, 2500); }
   function mWin(stars) { stars = F.clamp(stars | 0, 1, 3); mis.done = true; mis.tgt = null; mis.maxThr = null; if (!(misStars[mis.i] >= stars)) { misStars[mis.i] = stars; try { localStorage.flyMis = JSON.stringify(misStars); } catch (e) {} }
-    mis.stars = stars; mis.note = '🏅 ' + T.mdone + '  ' + '⭐⭐⭐'.slice(0, stars); mis.noteUntil = performance.now() + 9000; again('passed'); }
+    mis.stars = stars; mis.note = '🏅 ' + T.mdone + '  ' + '⭐⭐⭐'.slice(0, stars); mis.noteUntil = performance.now() + 9000; again(mis.i === 5 ? 'jordan_done' : 'passed'); }
   function mLandStars() { return lastScore >= 80 ? 3 : lastScore >= 55 ? 2 : 1; }
   function mission(now, dt) { if (!mis || !s || !ready) return; if (crashAt) { mis.touch = s.touch; return; } if (mis.done) { if (now > mis.noteUntil) mis = null; return; }
     var agl = s.alt - (groundH == null ? RW.elev : groundH), landed = s.touch !== mis.touch, okLand = landed && ap && ap.on && !s.belly && !F.wreck(s, ap), secs = (now - mis.t0) / 1000; if (landed) mis.touch = s.touch;
@@ -300,7 +302,7 @@
     else if (mis.i === 5) { // round Jordan: Queen Alia to Marka, Marka to Aqaba, Aqaba home, a landing at each
       var leg = LEGS[mis.step], to = FIELDS[leg[1]], onIt = RW.id === to.id; mis.best = mis.best || [];
       mis.tgt = { lat: (to.lat1 + to.lat2) / 2, lon: (to.lon1 + to.lon2) / 2, alt: to.elev, r: 0 };
-      if (mis.wait) { mis.text = mTxt('هبطت في ' + to.ar + ' ✓  وقّف الطيارة وبنكمّل', 'Landed at ' + to.en + ' ✓  stop the plane to go on'); if (s.onGround && s.v < 6) { mis.wait = false; mis.step++; var keep2 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep2; mis.touch = s.touch; mNote(mTxt('الرحلة ' + (mis.step + 1) + ' من 3', 'Leg ' + (mis.step + 1) + ' of 3'), 3000); } }
+      if (mis.wait) { mis.text = mTxt('هبطت في ' + to.ar + ' ✓  وقّف الطيارة وبنكمّل', 'Landed at ' + to.en + ' ✓  stop the plane to go on'); if (s.onGround && s.v < 6 && !speaking()) { mis.wait = false; mis.step++; var keep2 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep2; mis.touch = s.touch; mis.note = mTxt('الرحلة ' + (mis.step + 1) + ' من 3', 'Leg ' + (mis.step + 1) + ' of 3'); mis.noteUntil = performance.now() + 3000; again(mis.step === 1 ? 'leg_aqaba' : 'leg_home'); } }
       else { mis.text = mTxt('الرحلة ' + (mis.step + 1) + ' من 3: من ' + FIELDS[leg[0]].ar + ' إلى ' + to.ar + '. أقلع، اتبع السهم، واهبط هناك', 'Leg ' + (mis.step + 1) + ' of 3: ' + FIELDS[leg[0]].en + ' to ' + to.en + '. Take off, follow the arrow, and land there');
         if (okLand && onIt && flewLeg) { mis.best.push(Math.max(0, lastScore)); flewLeg = false; if (mis.step === LEGS.length - 1) { var avg = mis.best.reduce(function (a, b) { return a + b; }, 0) / mis.best.length; mWin(avg >= 75 ? 3 : avg >= 50 ? 2 : 1); } else { mis.wait = true; mNote(T.mnext, 2500); } }
         else if (landed && !s.onGround) { } else if (landed && okLand && !onIt && flewLeg) mNote(mTxt('هذا مش المطار المطلوب', 'That is not the airport asked for'), 3000); }
