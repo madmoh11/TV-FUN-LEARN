@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.59
+
+Flight simulator: take-off and landing by an airliner's real figures.
+
+- **The take-off run is real.** The engines push about 2.2 m/s², so from standing to flying speed takes some 30 seconds
+  and over a kilometre of runway. The nose will not lift below the rotation speed, a fifth above the stall: about
+  268 km/h clean, 233 with one step of flap. A line under the speed shows that speed, and a voice calls "rotate".
+- **In the air** the plane gains and loses speed at an airliner's pace, wheels and flaps hold it back by realistic
+  amounts, and the wheel brakes and idle power stop it in several hundred metres, not a few lengths.
+- **The landing is judged by real limits.** Under 1.5 m/s down is soft, under 3 good, under 4.5 firm, under 6 hard.
+  The approach's target speed (1.3 times the stall, about 215 km/h with full flap) is shown while coming in.
+- **A wrong landing wrecks the plane**, which burns where it fell, with the reason on the screen: down harder than
+  6 m/s, a wing low, nose first, far too fast for the tyres, wheels up at speed, or rough ground at speed.
+- **The plane's own lights at night**: red and green at the wing tips, white at the tail, a red flash on top, white
+  flashes, and landing lights that throw a pool of light on the ground ahead while the wheels are down.
+- **Always day, always night, or the real clock**: a choice in the remote's list, or say "day" or "night".
+
 ## 3.58
 
 Flight simulator:

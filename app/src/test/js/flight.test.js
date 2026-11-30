@@ -24,17 +24,20 @@ assert(Math.abs(s.roll) > 0.5);
 F.step(s, { x: 0, y: 0, thr: 0.8, level: true }, 0.02, 900); run(s, { x: 0, y: 0, thr: 0.8 }, 3, 900);
 assert(Math.abs(s.roll) < 3 * F.D && Math.abs(s.pitch) < 5 * F.D, 'auto-level brings the wings level: ' + deg(s.roll) + ' ' + deg(s.pitch));
 
-s = run(F.start(31.95, 35.9, 2500, 0, 150), { x: 0, y: 0.5, thr: 0 }, 25, 900);
+s = run(F.start(31.95, 35.9, 2500, 0, 90), { x: 0, y: 0.5, thr: 0 }, 25, 900);
 assert(s.stall || s.onGround, 'with no power it stalls');
-assert(s.alt < 2450, 'and sinks: ' + s.alt);
+const top = s.alt; run(s, { x: 0, y: 0.5, thr: 0 }, 20, 900); assert(s.alt < top - 100, 'and sinks: ' + top + ' ' + s.alt);
 s = run(s, { x: 0, y: 0, thr: 0, gear: true }, 120, 900);
 assert(s.onGround && Math.abs(s.alt - (900 + F.GEAR)) < 0.01, 'it never goes through the ground: ' + s.alt);
 assert(s.v < 1, 'and brakes to a stop at idle: ' + s.v);
 
 s = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); s.onGround = true;
-run(s, { x: 0, y: 0, thr: 1 }, 14, 730);
-assert(s.onGround && s.v > F.VSTALL, 'it gathers speed on the runway and stays down until asked: ' + s.v);
-run(s, { x: 0, y: 0.7, thr: 1 }, 12, 730);
+run(s, { x: 0, y: 0.7, thr: 1 }, 14, 730);
+assert(s.onGround && s.pitch === 0 && s.v > 25 && s.v < 35, 'a take-off run is slow to gather speed, and the nose will not lift below flying speed: ' + s.v);
+const lon1 = s.lon; run(s, { x: 0, y: 0, thr: 1 }, 22, 730);
+assert(s.onGround && s.v > s.vr && s.v < 85, 'after some 35 seconds it is past the speed to lift the nose, and stays down until asked: ' + s.v + ' ' + s.vr);
+const roll = (s.lon - lon1) * 6371000 * Math.cos(s.lat); assert(roll > 900 && roll < 1700, 'having used about a kilometre and a half of runway: ' + roll);
+run(s, { x: 0, y: 0.7, thr: 1 }, 15, 730);
 assert(!s.onGround && s.alt > 800, 'pull back and it takes off: ' + s.alt);
 
 s = F.start(31.95, 35.9, 2000, 0, 150);
@@ -46,7 +49,7 @@ assert(Math.abs(F.turn(350 * F.D, 10 * F.D) - 20 * F.D) < 1e-9 && Math.abs(F.tur
 s = F.start(31.95, 35.9, 2000, 0, 150); assert(s.gear === 0, 'it starts in the air with the wheels up');
 run(s, { x: 0, y: 0, thr: 150 / F.VMAX, gear: true }, 4, 900); assert(s.gear === 1, 'the wheels take a moment and come down: ' + s.gear);
 let clean = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX }, 30, 900).v, dirty = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX, gear: true, flaps: 2 }, 30, 900).v;
-assert(dirty < clean - 15, 'wheels and flaps slow the plane: ' + clean + ' ' + dirty);
+assert(dirty < clean - 8, 'wheels and flaps slow the plane: ' + clean + ' ' + dirty);
 s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 55 / F.VMAX, flaps: 2 }, 3, 900); assert(!s.stall, 'with full flaps it still flies at 200 km/h');
 s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 55 / F.VMAX, flaps: 0 }, 3, 900); assert(s.stall, 'without flaps it does not');
 s = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); s.onGround = true; run(s, { x: 0, y: 0, thr: 0, gear: false }, 5, 730); assert(s.gear === 1, 'the wheels cannot be raised while it stands on them');
@@ -77,6 +80,11 @@ const land = (d, side, vs, hdg) => { const p = P(d, side), q = F.start(p[0], p[1
 assert(land(300, 0, -1, null) === 100, 'a gentle touch on the mark, on the line and straight is 100: ' + land(300, 0, -1, null));
 assert(land(300, 0, -7, null) < land(300, 0, -2, null) && land(300, 20, -2, null) < land(300, 0, -2, null) && land(1500, 0, -2, null) < land(300, 0, -2, null) && land(300, 0, -2, RWH + 6 * F.D) < land(300, 0, -2, null), 'harder, off the line, long or crooked each cost points');
 assert(land(300, 200, -1, null) === 0, 'off the runway scores nothing');
+// what wrecks the plane at touchdown
+const hit = (o, onRw) => F.wreck(Object.assign({ touchVs: -1.5, touchRoll: 0, touchPitch: 2 * F.D, touchV: 68, belly: false }, o), { on: onRw !== false });
+assert(hit({}) === '' && hit({ touchVs: -4 }) === '', 'a normal and a firm landing are survived');
+assert(hit({ touchVs: -7 }) === 'sink' && hit({ touchRoll: 14 * F.D }) === 'wing' && hit({ touchPitch: -7 * F.D }) === 'nose' && hit({ touchV: 130 }) === 'fast', 'too hard, a wing low, nose first or far too fast each wreck it');
+assert(hit({ belly: true }) === 'belly' && hit({}, false) === 'rough' && hit({ touchV: 30 }, false) === '', 'so do wheels up at speed and rough ground at speed, but not a slow roll onto the grass');
 // many small steps or a few large ones end in the same place
 const a1 = F.start(31.95, 35.9, 2000, 40, 150), a2 = F.start(31.95, 35.9, 2000, 40, 150);
 for (let i = 0; i < 1200; i++) F.step(a1, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);

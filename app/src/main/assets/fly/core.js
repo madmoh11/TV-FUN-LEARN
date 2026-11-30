@@ -42,7 +42,8 @@
 
     // the stick asks for an attitude; the plane rolls and pitches toward it at a limited rate
     var wantRoll = auto ? 0 : s.ix * 58 * D, wantPitch = auto ? 2 * D : s.iy * 26 * D;
-    if (s.onGround) { wantRoll = 0; wantPitch = lift > 0.85 ? clamp(wantPitch, 0, 14 * D) : 0; }
+    s.vr = s.vstall * 1.2;          // the speed to lift the nose at: a fifth above the stall, as airliners are flown
+    if (s.onGround) { wantRoll = 0; wantPitch = s.v >= s.vr ? clamp(wantPitch, 0, 14 * D) : 0; }
     if (s.stall) wantPitch = Math.min(wantPitch, -6 * D - (1 - lift) * 14 * D);          // the nose drops when the wing gives up
     s.roll += clamp((wantRoll - s.roll) * 2.4, -55 * D, 55 * D) * dt;
     s.pitch += clamp((wantPitch - s.pitch) * 1.9, -22 * D, 22 * D) * dt;
@@ -55,11 +56,13 @@
     var wantVs = s.v * Math.sin(s.pitch) * lift - (1 - lift) * 38 - (1 - Math.cos(s.roll)) * s.v * 0.07;
     s.vs += (wantVs - s.vs) * Math.min(1, dt * 2.6);
 
-    // speed: the engines pull toward the throttle's speed, climbing costs speed and diving gives it back
-    var acc = (s.thr * VMAX - s.v) * 0.26 - G * Math.sin(s.pitch) * 0.55;
-    acc -= s.v * (0.02 * s.gear + 0.018 * s.flapPos + (s.brake && !s.onGround ? 0.05 : 0)) * (s.over ? 1.8 : 1);      // wheels, flaps and air brakes all hold it back
-    if (s.onGround) { acc = (s.thr * VMAX - s.v) * 0.14 - s.v * 0.012 * s.flapPos; if (s.thr < 0.06) acc -= 5; if (s.brake) acc -= 13; if (s.belly) acc -= 16; }   // slow to roll; brakes, or the belly, stop it
-    acc = Math.min(acc, s.onGround ? 9 : 20);          // the engines push only so hard: a take-off run takes its seconds
+    // speed. The throttle sets the speed the engines settle at, but they push and the air holds back only as hard as a real airliner's:
+    // about 2.2 m/s² on the take-off run (some 30 seconds and over a kilometre to flying speed), a little more once the wheels are up
+    var pull = (s.thr * VMAX - s.v) * 0.26, acc;
+    if (s.onGround) { acc = clamp(pull, -0.5, 2.2 * s.thr) - s.v * 0.004 * s.flapPos;
+      if (s.thr < 0.06) acc -= 1.1; if (s.brake) acc -= 2.3; if (s.belly) acc -= 5; }          // idle with the spoilers up, the wheel brakes, or the belly on the runway
+    else { acc = clamp(pull, -1.5, 1 + 3 * s.thr) - G * Math.sin(s.pitch) * 0.55;          // climbing costs speed and diving gives it back
+      acc -= s.v * (0.006 * s.gear + 0.007 * s.flapPos + (s.brake ? 0.02 : 0)) * (s.over ? 1.8 : 1); }      // wheels, flaps and air brakes all hold it back
     s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);
 
     var vh = Math.sqrt(Math.max(0, s.v * s.v - s.vs * s.vs));
@@ -76,7 +79,7 @@
     if (ground != null) {
       var floor = ground + (s.gear > 0.9 ? GEAR : BELLY);
       if (s.alt <= floor) {
-        if (!s.onGround) { s.touch++; s.touchVs = s.vs; s.belly = s.gear < 0.9; if (s.vs < -9 || s.belly) s.bump = 2.5; }      // a hard or wheels-up landing: felt, never fatal
+        if (!s.onGround) { s.touch++; s.touchVs = s.vs; s.touchRoll = s.roll; s.touchPitch = s.pitch; s.touchV = s.v; s.belly = s.gear < 0.9; if (s.vs < -4.5 || s.belly) s.bump = 2.5; }      // a hard or wheels-up landing: felt, never fatal
         s.alt = floor; if (s.vs < 0) s.vs = 0; s.onGround = true;
         if (s.pitch < 0) s.pitch += (0 - s.pitch) * Math.min(1, dt * 8);
         s.roll += (0 - s.roll) * Math.min(1, dt * 8);
@@ -102,9 +105,16 @@
       on: along >= 0 && along <= len && Math.abs(cross) <= rw.width / 2 + 8, show: along > -14000 && along < len && Math.abs(turn(s.hdg, from1 ? hdg : hdg + Math.PI)) < 70 * D && Math.abs(cross) < 4000 };
   }
 
+  /** Why a touchdown wrecks the plane, or '' when it does not. a: approach() at the moment of touching.
+      Real limits, rounded: an airliner's wheels are built for about 3 m/s down and fail near 6; a wing or the nose meeting the ground first, tyres
+      far past their speed, wheels up at flying speed, or rough ground at speed all end the same way. */
+  function wreck(s, a) {
+    if (s.touchVs < -6) return 'sink'; if (Math.abs(s.touchRoll || 0) > 11 * D) return 'wing'; if ((s.touchPitch || 0) < -5 * D) return 'nose';
+    if ((s.touchV || 0) > 110) return 'fast'; if (s.belly && (s.touchV || 0) > 30) return 'belly'; if (!(a && a.on) && (s.touchV || 0) > 45) return 'rough'; return ''; }
+
   /** A landing out of 100: how gently, how near the centre line, how near the touchdown point, and how straight. a: approach() at the moment of touching. */
   function score(s, a) { if (!a.on || s.belly) return 0; var along = -a.dist;
-    return Math.round(40 * clamp(1 - (Math.abs(s.touchVs) - 1) / 8, 0, 1) + 25 * clamp(1 - Math.abs(a.cross) / 28, 0, 1) + 25 * clamp(1 - Math.abs(along - 300) / 900, 0, 1) + 10 * clamp(1 - Math.abs(turn(s.hdg, a.hdg)) / (8 * D), 0, 1)); }
+    return Math.round(40 * clamp(1 - (Math.abs(s.touchVs) - 1) / 4, 0, 1) + 25 * clamp(1 - Math.abs(a.cross) / 28, 0, 1) + 25 * clamp(1 - Math.abs(along - 300) / 900, 0, 1) + 10 * clamp(1 - Math.abs(turn(s.hdg, a.hdg)) / (8 * D), 0, 1)); }
 
   /** The wind at a height, from the wind at the ground and the winds measured higher up. surface: {dir, spd}; aloft: [[height, dir, spd], ...] rising.
       dir is where the wind comes from, in degrees. Returns how fast the air moves east and north, in metres a second. */
@@ -118,6 +128,6 @@
     return { e: e, n: n, spd: Math.sqrt(e * e + n * n), dir: wrap(Math.atan2(-e, -n)) / D };
   }
 
-  var api = { windAt: windAt, approach: approach, score: score, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
+  var api = { windAt: windAt, approach: approach, score: score, wreck: wreck, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FlyCore = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -44,7 +44,7 @@
     // a picture laid on the ground (the runway's surface and its painted numbers), and points of light
     pTex = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uTint; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ vec4 t = texture2D(uTex, vUv); gl_FragColor = vec4(mix(t.rgb * uTint, uHaze, vFog), t.a); }');
-    pDot = program('attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; uniform vec3 uOff; uniform float uSize; varying vec3 vCol;\nvoid main(){ vCol = aCol; gl_Position = uVP * vec4(aPos + uOff, 1.0); gl_PointSize = clamp(uSize / max(gl_Position.w, 1.0), 1.6, 9.0); }',
+    pDot = program('attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; uniform vec3 uOff; uniform float uSize; uniform float uBig; varying vec3 vCol;\nvoid main(){ vCol = aCol; gl_Position = uVP * vec4(aPos + uOff, 1.0); gl_PointSize = clamp(uSize / max(gl_Position.w, 1.0), 1.6, 9.0 + uBig); }',
       'uniform float uGain; varying vec3 vCol;\nvoid main(){ vec2 c = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.12, 0.5, length(c)); gl_FragColor = vec4(vCol, a * uGain); }');
     pFull = program('attribute vec2 aPos;\nvoid main(){ gl_Position = vec4(aPos, 0.0, 1.0); }', 'uniform vec3 uCol;\nvoid main(){ gl_FragColor = vec4(uCol, 1.0); }');
     // tall buildings: plain walls banded floor by floor, lit from one side, fading into the haze
@@ -311,7 +311,7 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, tw.b); gl.vertexAttribPointer(pTower.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pTower.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, tw.n); }
       gl.disableVertexAttribArray(pTower.aNor); }
     // the plane's shadow on the ground when it is low: the plane itself, laid flat along the sun's rays. Every pixel of it is darkened once only.
-    if (parts.length && v.ground != null && s.alt - v.ground < 450) { var gz = v.ground - s.alt + 0.5, sx = 0.35 / 0.82, sy = -0.45 / 0.82, fade = F.clamp(1 - (s.alt - v.ground - 30) / 420, 0, 1);
+    if (parts.length && !v.wreck && v.ground != null && s.alt - v.ground < 450) { var gz = v.ground - s.alt + 0.5, sx = 0.35 / 0.82, sy = -0.45 / 0.82, fade = F.clamp(1 - (s.alt - v.ground - 30) / 420, 0, 1);
       var ch2 = Math.cos(s.hdg), sh2 = Math.sin(s.hdg), cp2 = Math.cos(s.show), sp2 = Math.sin(s.show), f2 = [sh2 * cp2, ch2 * cp2, sp2], r02 = [ch2, -sh2, 0], u02 = cross(r02, f2), cr2 = Math.cos(s.roll), sr2 = Math.sin(s.roll);
       var rw2 = [r02[0] * cr2 - u02[0] * sr2, r02[1] * cr2 - u02[1] * sr2, r02[2] * cr2 - u02[2] * sr2], uw2 = [u02[0] * cr2 + r02[0] * sr2, u02[1] * cr2 + r02[1] * sr2, u02[2] * cr2 + r02[2] * sr2];
       function flat(c) { return [c[0] - sx * c[2], c[1] - sy * c[2], 0]; }          // a direction of the plane, as its shadow lies
@@ -350,7 +350,19 @@
       gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, vp); gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
       for (i = 0; i < parts.length; i++) { var p = parts[i]; if (p.gear) { if (s.gear < 0.03) continue; var lift = (1 - s.gear) * 2.3, mg = new Float32Array(m); mg[12] = uw[0] * lift; mg[13] = uw[1] * lift; mg[14] = uw[2] * lift; gl.uniformMatrix4fv(pPlane.uM, false, mg); } else gl.uniformMatrix4fv(pPlane.uM, false, m);
         gl.uniform3f(pPlane.uCol, p.col[0] * (DIM[0] + 0.16 * NIGHT), p.col[1] * (DIM[1] + 0.16 * NIGHT), p.col[2] * (DIM[2] + 0.12 * NIGHT)); gl.bindBuffer(gl.ARRAY_BUFFER, p.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
-      gl.disableVertexAttribArray(pPlane.aNor); }
+      gl.disableVertexAttribArray(pPlane.aNor);
+      // the plane's own lights once the day fades: red on the left wing tip and green on the right, white at the tail, a red flash on top,
+      // white flashes at the tips, and the landing lights under the nose while the wheels are down, with their pool of light on the ground ahead
+      if (NIGHT > 0.2) { var lp = [], tt = v.now / 1000, fl = (tt % 1.3) < 0.07, bc = (tt % 1.0) < 0.12; function L3(a, b, c, col) { lp.push(f[0] * a + rw[0] * b + uw[0] * c, f[1] * a + rw[1] * b + uw[1] * c, f[2] * a + rw[2] * b + uw[2] * c, col[0], col[1], col[2]); }
+        L3(-3.5, -17.6, 0.7, fl ? [1, 1, 1] : [1, 0.12, 0.1]); L3(-3.5, 17.6, 0.7, fl ? [1, 1, 1] : [0.15, 1, 0.3]); L3(-19, 0, 2.2, [1, 1, 1]); if (bc) L3(-2, 0, 3.4, [1, 0.1, 0.08]);
+        var nl = lp.length / 6; if (s.gear > 0.5) { L3(9, -1.4, -1.6, [1, 1, 0.92]); L3(9, 1.4, -1.6, [1, 1, 0.92]); }
+        var agl2 = v.ground == null ? 9999 : s.alt - v.ground, pool = s.gear > 0.5 && agl2 < 320 ? lp.length / 6 : -1;
+        if (pool >= 0) for (i = 0; i < 4; i++) { var ah = 35 + agl2 * 3 + i * 38; lp.push(Math.sin(s.hdg) * ah, Math.cos(s.hdg) * ah, -agl2 + 0.6, 1, 0.97, 0.86); }
+        if (!papiBuf) papiBuf = gl.createBuffer(); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.uniformMatrix4fv(pDot.uVP, false, mul(perspective(fovy, aspect, 1, 6000), view)); gl.uniform3f(pDot.uOff, 0, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, papiBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lp), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol); gl.vertexAttribPointer(pDot.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pDot.aCol, 3, gl.FLOAT, false, 24, 12);
+        gl.uniform1f(pDot.uBig, 0); gl.uniform1f(pDot.uGain, NIGHT); gl.uniform1f(pDot.uSize, 900 * cv.height / 720); gl.drawArrays(gl.POINTS, 0, pool >= 0 ? pool : lp.length / 6);
+        if (pool >= 0) { gl.uniform1f(pDot.uBig, 240); gl.uniform1f(pDot.uGain, NIGHT * 0.16 * F.clamp(1.2 - agl2 / 320, 0, 1)); gl.uniform1f(pDot.uSize, 30000 * cv.height / 720); gl.drawArrays(gl.POINTS, pool, 4); gl.uniform1f(pDot.uBig, 0); }
+        gl.disableVertexAttribArray(pDot.aCol); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); } }
   }
 
   /* ---- the engine, as the simulator sees it ---- */
