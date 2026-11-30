@@ -192,7 +192,7 @@
     if (crashAt && now - crashAt > 4200) { crashAt = 0; if (mis && mis.i === 0 && mis.step >= 3) { var keep = mis; misGo = true; try { go(5); } finally { misGo = false; } mis = keep; mis.step = 3; mis.touch = s.touch; } else if (mis) startMission(mis.i, true); else go(spot); }
     mission(now, dt);
     // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
-    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300) announce('captain');
+    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && !(mis && mis.i === 4)) announce('captain');
     else if (said.captain && !s.onGround && (!ap || !ap.show) && !speaking()) said.captain = false;
     // over the old city, and over the Dead Sea: the captain points each out, once for each visit
     if (ready && !s.onGround && !speaking()) AREAS.forEach(function (a) { var d = Math.hypot((s.lat - a.lat * D) * 6371000, (s.lon - a.lon * D) * 6371000 * Math.cos(s.lat));
@@ -235,7 +235,7 @@
     if (i === 1) { s.thr = 0.3; s.v = 120; s.alt = RINGALT; kthr = 0.3; }
     if (i === 3) { mis.variant = (hv + 1) % 3; if (mis.variant === 0) mis.wind = [(RWH / D + 80) % 360, 15]; else if (mis.variant === 1) mis.fog = 3200; else mis.sun = -25; }
     if (i === 4) { var b = onLine(-15000); s.lat = b[0] * D; s.lon = b[1] * D; s.alt = RW.elev + 1500; s.v = 95; s.thr = 0.2; s.pitch = -2 * D; s.gear = s.gearWant = 0; s.flaps = s.flapPos = 0; mis.maxThr = 0.2; kthr = 0.2; }
-    if (!same) voice(AR ? MIS[i].ar : MIS[i].en); }
+    if (i === 4) { said.engine = false; announce('engine'); } else if (!same) voice(AR ? MIS[i].ar : MIS[i].en); }          // the captain tells the cabin an engine has failed, each time the emergency begins
   function mNote(t, ms) { mis.note = t; mis.noteUntil = performance.now() + (ms || 4000); voice(t); }
   function mNext(t) { mis.step++; mis.hold = 0; mNote(t || T.mnext, 2500); }
   function mWin(stars) { stars = F.clamp(stars | 0, 1, 3); mis.done = true; mis.tgt = null; mis.maxThr = null; if (!(misStars[mis.i] >= stars)) { misStars[mis.i] = stars; try { localStorage.flyMis = JSON.stringify(misStars); } catch (e) {} }

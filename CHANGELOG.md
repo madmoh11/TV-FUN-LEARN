@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.61
+
+- Flight simulator: in the **engine-out emergency** the captain's announcement of the failure plays as the mission
+  begins, and the usual approach announcement stays silent during it.
+
 ## 3.60
 
 - Flight simulator: **the microphone is off until asked.** It no longer listens all the time. Press the remote's
