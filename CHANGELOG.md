@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.63
+
+- Flight simulator, on the phone: the list of places and missions had grown past the screen, with its last entries and
+  the way back cut off. It is now a grid of three columns that always fits, with "back" across the top and the
+  missions in their own colour.
+
 ## 3.62
 
 Flight simulator: twenty more recorded voices.
