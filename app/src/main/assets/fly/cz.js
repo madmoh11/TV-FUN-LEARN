@@ -37,7 +37,7 @@
   function resize() { var h = $('c').clientHeight || 540; viewer.resolutionScale = Q === 3 && !compat ? Math.min(2, window.devicePixelRatio || 1) : F.clamp((compat ? 400 : [432, 540, 720][Q]) / h, 0.3, 2); }
   scene.screenSpaceCameraController.enableInputs = false;
   // a clear afternoon over Amman, with the sun lighting the land and haze melting the far hills into the sky
-  viewer.clock.currentTime = C.JulianDate.fromIso8601('2025-05-15T' + (['12:20', '04:10', '12:20', '16:05', '20:30'][conf.time | 0] || '12:20') + ':00Z');          // afternoon, early morning, sunset or night over Amman viewer.clock.shouldAnimate = false;
+  viewer.clock.currentTime = (conf.time | 0) === 0 ? C.JulianDate.now() : C.JulianDate.fromIso8601('2025-05-15T' + (['12:20', '04:10', '12:20', '16:05', '20:30'][conf.time | 0] || '12:20') + ':00Z');          // the real hour unless the panel asks for another          // afternoon, early morning, sunset or night over Amman viewer.clock.shouldAnimate = false;
   globe.enableLighting = true; globe.dynamicAtmosphereLighting = true; globe.showGroundAtmosphere = true; globe.baseColor = C.Color.fromCssColorString('#6b6a5c');
   globe.maximumScreenSpaceError = [4, 3, 2, 1.5][Q]; globe.tileCacheSize = 80;
   scene.fog.enabled = true; scene.fog.density = 0.00028; scene.fog.minimumBrightness = 0.3;

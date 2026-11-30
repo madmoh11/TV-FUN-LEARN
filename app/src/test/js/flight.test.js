@@ -47,14 +47,14 @@ s = F.start(31.95, 35.9, 2000, 0, 150); assert(s.gear === 0, 'it starts in the a
 run(s, { x: 0, y: 0, thr: 150 / F.VMAX, gear: true }, 4, 900); assert(s.gear === 1, 'the wheels take a moment and come down: ' + s.gear);
 let clean = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX }, 30, 900).v, dirty = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX, gear: true, flaps: 2 }, 30, 900).v;
 assert(dirty < clean - 15, 'wheels and flaps slow the plane: ' + clean + ' ' + dirty);
-s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 0.19, flaps: 2 }, 3, 900); assert(!s.stall, 'with full flaps it still flies at 200 km/h');
-s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 0.19, flaps: 0 }, 3, 900); assert(s.stall, 'without flaps it does not');
+s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 55 / F.VMAX, flaps: 2 }, 3, 900); assert(!s.stall, 'with full flaps it still flies at 200 km/h');
+s = run(F.start(31.95, 35.9, 2000, 0, 56), { x: 0, y: 0.1, thr: 55 / F.VMAX, flaps: 0 }, 3, 900); assert(s.stall, 'without flaps it does not');
 s = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); s.onGround = true; run(s, { x: 0, y: 0, thr: 0, gear: false }, 5, 730); assert(s.gear === 1, 'the wheels cannot be raised while it stands on them');
 const stop = brake => { const p = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); p.onGround = true; p.v = 70; let t = 0; while (p.v > 1 && t < 200) { F.step(p, { x: 0, y: 0, thr: 0, brake }, 0.02, 730); t += 0.02; } return t; };
 assert(stop(true) < stop(false) * 0.6, 'the brakes stop it much sooner: ' + stop(true) + ' ' + stop(false));
 s = F.start(31.95, 35.9, 760, 0, 75); run(s, { x: 0, y: -0.2, thr: 0.2, gear: false }, 20, 730);
 assert(s.onGround && s.belly && s.touch === 1, 'landing with the wheels up is a belly landing: ' + s.alt); assert(Math.abs(s.alt - 730 - F.BELLY) < 0.01);
-s = F.start(31.95, 35.9, 745, 0, 70); run(s, { x: 0, y: 0, thr: 0.25, gear: true, flaps: 2 }, 0.1, 700); for (let i = 0; i < 4000 && !s.onGround; i++) F.step(s, { x: 0, y: -0.03, thr: 0.25, gear: true, flaps: 2 }, 0.02, 730);
+s = F.start(31.95, 35.9, 745, 0, 70); run(s, { x: 0, y: 0, thr: 72.5 / F.VMAX, gear: true, flaps: 2 }, 0.1, 700); for (let i = 0; i < 4000 && !s.onGround; i++) F.step(s, { x: 0, y: -0.03, thr: 72.5 / F.VMAX, gear: true, flaps: 2 }, 0.02, 730);
 assert(s.onGround && !s.belly && s.touch === 1 && s.touchVs < 0 && s.touchVs > -9, 'a gentle landing on its wheels is recorded: ' + s.touchVs);
 
 // the approach aid, on Queen Alia's runway 08L/26R
@@ -70,7 +70,7 @@ assert(!F.approach(F.start(31.95, 35.9, 2000, 0, 150), RW).show && !F.approach(F
 
 // too fast for the flaps or the wheels
 s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 150 / F.VMAX, flaps: 2 }, 1.5, 900); assert(s.over, 'flaps out at 540 km/h is too fast');
-s = run(F.start(31.95, 35.9, 2000, 0, 80), { x: 0, y: 0, thr: 0.3, flaps: 2, gear: true }, 4, 900); assert(!s.over, 'at 290 km/h they are fine');
+s = run(F.start(31.95, 35.9, 2000, 0, 80), { x: 0, y: 0, thr: 87 / F.VMAX, flaps: 2, gear: true }, 4, 900); assert(!s.over, 'at 290 km/h they are fine');
 // the landing score
 s = F.start(31.7267, 35.9696, 719 + F.GEAR, 81.4, 60); const P = (d, side) => { const hd = RWH; return [31.7267 + (d * Math.cos(hd) - side * Math.sin(hd)) / 6371000 / F.D, 35.9696 + (d * Math.sin(hd) + side * Math.cos(hd)) / (6371000 * Math.cos(31.7267 * F.D)) / F.D]; };
 const land = (d, side, vs, hdg) => { const p = P(d, side), q = F.start(p[0], p[1], 719 + F.GEAR, 0, 65); q.hdg = hdg == null ? RWH : hdg; q.touchVs = vs; return F.score(q, F.approach(q, RW)); };

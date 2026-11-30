@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var G = 9.81, R = 6371000, D = Math.PI / 180;
-  var VMAX = 290, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
+  var VMAX = 400, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function wrap(a) { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; }
   /** The shortest way round from angle a to angle b. */
@@ -59,6 +59,7 @@
     var acc = (s.thr * VMAX - s.v) * 0.26 - G * Math.sin(s.pitch) * 0.55;
     acc -= s.v * (0.02 * s.gear + 0.018 * s.flapPos + (s.brake && !s.onGround ? 0.05 : 0)) * (s.over ? 1.8 : 1);      // wheels, flaps and air brakes all hold it back
     if (s.onGround) { acc = (s.thr * VMAX - s.v) * 0.14 - s.v * 0.012 * s.flapPos; if (s.thr < 0.06) acc -= 5; if (s.brake) acc -= 13; if (s.belly) acc -= 16; }   // slow to roll; brakes, or the belly, stop it
+    acc = Math.min(acc, s.onGround ? 9 : 20);          // the engines push only so hard: a take-off run takes its seconds
     s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);
 
     var vh = Math.sqrt(Math.max(0, s.v * s.v - s.vs * s.vs));
@@ -79,6 +80,7 @@
         s.alt = floor; if (s.vs < 0) s.vs = 0; s.onGround = true;
         if (s.pitch < 0) s.pitch += (0 - s.pitch) * Math.min(1, dt * 8);
         s.roll += (0 - s.roll) * Math.min(1, dt * 8);
+      } else if (s.onGround && s.vs <= 0.4) { s.alt = floor;          // rolling where the land falls away: the wheels follow it down, and the plane leaves the ground only by climbing
       } else if (s.alt > floor + 0.6) { s.onGround = false; s.belly = false; }
     }
     // what the eye sees: a slow plane flies nose-high

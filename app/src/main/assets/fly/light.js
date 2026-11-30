@@ -29,7 +29,7 @@
   }
   var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
   var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
+  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
@@ -45,7 +45,8 @@
     pTex = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uTint; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ vec4 t = texture2D(uTex, vUv); gl_FragColor = vec4(mix(t.rgb * uTint, uHaze, vFog), t.a); }');
     pDot = program('attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; uniform vec3 uOff; uniform float uSize; varying vec3 vCol;\nvoid main(){ vCol = aCol; gl_Position = uVP * vec4(aPos + uOff, 1.0); gl_PointSize = clamp(uSize / max(gl_Position.w, 1.0), 1.6, 9.0); }',
-      'varying vec3 vCol;\nvoid main(){ vec2 c = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.12, 0.5, length(c)); gl_FragColor = vec4(vCol, a); }');
+      'uniform float uGain; varying vec3 vCol;\nvoid main(){ vec2 c = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.12, 0.5, length(c)); gl_FragColor = vec4(vCol, a * uGain); }');
+    pFull = program('attribute vec2 aPos;\nvoid main(){ gl_Position = vec4(aPos, 0.0, 1.0); }', 'uniform vec3 uCol;\nvoid main(){ gl_FragColor = vec4(uCol, 1.0); }');
     // tall buildings: plain walls banded floor by floor, lit from one side, fading into the haze
     pTower = program('attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying float vL; varying float vZ; varying float vWall; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vL = 0.5 + 0.5 * max(dot(aNor, vec3(0.35, -0.45, 0.82)), 0.0) + 0.14 * max(dot(aNor, vec3(-0.6, 0.6, 0.0)), 0.0); vZ = aPos.z / 3.6; vWall = 1.0 - abs(aNor.z); gl_Position = uVP * vec4(p, 1.0); }',
       'uniform vec3 uCol; uniform vec3 uHaze; varying float vL; varying float vZ; varying float vWall; varying float vFog;\nvoid main(){ float band = 1.0 - 0.3 * vWall * step(0.42, fract(vZ)); gl_FragColor = vec4(mix(uCol * vL * band, uHaze, vFog), 1.0); }');
@@ -199,16 +200,45 @@
       gl.useProgram(pTex.p); gl.enableVertexAttribArray(pTex.aUv); gl.uniform3f(pTex.uTint, 1, 1, 1);
       for (j = 0; j < o.names.length; j++) { gl.bindTexture(gl.TEXTURE_2D, o.names[j].tex); gl.bindBuffer(gl.ARRAY_BUFFER, o.names[j].b); gl.vertexAttribPointer(pTex.aPos, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(pTex.aUv, 2, gl.FLOAT, false, 20, 12); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       gl.disableVertexAttribArray(pTex.aUv); }
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); if (NIGHT < 0.12) drawLamps(vp, px, py, alt, 1, 1);
+  }
+  function drawLamps(vp, px, py, alt, gain, big) { var i, j; if (!strips) return; gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
     // the lights, and beside each touchdown point four that show red or white by how steeply the plane is coming down to them
     var pv = []; for (i = 0; i < strips.length; i++) { var st = strips[i]; [0, 1].forEach(function (end) { var sv = end ? st.L - 420 : 420, k = end ? -1 : 1, bx = st.ax * sv, by = st.ay * sv, z = st.elev[end] + 1, ddx = st.x + bx - px, ddy = st.y + by - py, ang = Math.atan2(alt - z, Math.hypot(ddx, ddy)) / D;
         for (j = 0; j < 4; j++) { var c = -k * (HWL + 15 + j * 9), wh = ang > [3.5, 3.17, 2.83, 2.5][j]; pv.push(st.x - strips[0].x + bx + st.nx * c, st.y - strips[0].y + by + st.ny * c, z, 1, wh ? 1 : 0.12, wh ? 1 : 0.1); } }); }
-    if (!papiBuf) papiBuf = gl.createBuffer(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.uniformMatrix4fv(pDot.uVP, false, vp); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol);
-    for (i = 0; i <= strips.length; i++) { var last = i === strips.length, src = last ? strips[0] : strips[i]; gl.uniform3f(pDot.uOff, src.x - px, src.y - py, -alt); gl.uniform1f(pDot.uSize, (last ? 5200 : 3400) * cv.height / 720);
+    if (!papiBuf) papiBuf = gl.createBuffer(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.uniformMatrix4fv(pDot.uVP, false, vp); gl.uniform1f(pDot.uGain, gain); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol);
+    for (i = 0; i <= strips.length; i++) { var last = i === strips.length, src = last ? strips[0] : strips[i]; gl.uniform3f(pDot.uOff, src.x - px, src.y - py, -alt); gl.uniform1f(pDot.uSize, (last ? 5200 : 3400) * big * cv.height / 720);
       if (last) { gl.bindBuffer(gl.ARRAY_BUFFER, papiBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pv), gl.DYNAMIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, src.lights.b);
       gl.vertexAttribPointer(pDot.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pDot.aCol, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.POINTS, 0, last ? pv.length / 6 : src.lights.n / 6); }
     gl.disableVertexAttribArray(pDot.aCol); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
   }
   var HWL = 30.5;
+
+  /* ---- night: when the sun is down over Amman the whole picture is dimmed to moonlight, warm at dusk, and then the lights come out:
+     stars, the lamps of the towns, and the runway's own lights ---- */
+  function nightPass(v, view, rot, fovy, aspect, px, py, alt) {
+    var e = v.sun == null ? 50 : v.sun, k = F.clamp((6 - e) / 14, 0, 1); k = k * k * (3 - 2 * k); NIGHT = k; var w = Math.max(0, 1 - Math.abs(e - 1) / 6);
+    DIM = [1 + (0.11 - 1) * k, (1 + (0.13 - 1) * k) * (1 - 0.18 * w), (1 + (0.25 - 1) * k) * (1 - 0.4 * w)]; if (k < 0.01 && w < 0.01) return;
+    if (!fullBuf) { fullBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fullBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW); }
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.useProgram(pFull.p); gl.uniform3f(pFull.uCol, DIM[0], DIM[1], DIM[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, fullBuf); gl.enableVertexAttribArray(pFull.aPos); gl.vertexAttribPointer(pFull.aPos, 2, gl.FLOAT, false, 8, 0); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); if (k < 0.12) return;
+    var seed = 5, i; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; } function gauss() { return (rnd() + rnd() + rnd() + rnd() - 2) * 1.2; }
+    if (!starBuf) { var st = []; for (i = 0; i < 520; i++) { var az = rnd() * 6.2832, el = Math.asin(0.04 + rnd() * 0.96), b = 0.35 + rnd() * rnd() * 0.65; st.push(Math.cos(el) * Math.sin(az) * 5, Math.cos(el) * Math.cos(az) * 5, Math.sin(el) * 5, b, b, b * (0.9 + rnd() * 0.2)); }
+      starBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(st), gl.STATIC_DRAW); starBuf.n = st.length / 6; }
+    if (!cityBuf || (!cityWhole && v.now - cityAt > 3000)) { cityAt = v.now; var c = [], miss = 0, ox = 35.915 * D * KX, oy = 31.955 * D * R;
+      [[31.955, 35.915, 5200, 2300], [31.975, 35.85, 4200, 800], [31.99, 35.99, 3500, 420], [32.07, 36.09, 3200, 520], [31.716, 35.794, 1500, 200], [31.7225, 35.99, 650, 130], [31.89, 35.95, 3500, 380]].forEach(function (t) {
+        for (i = 0; i < t[3]; i++) { var x = t[1] * D * KX + gauss() * t[2], y = t[0] * D * R + gauss() * t[2], h = heightAt(y / R, x / KX, HZ); if (h === undefined || h === null) { miss++; h = 850; } var wh = rnd() < 0.22;
+          c.push(x - ox, y - oy, h + 9, 1, wh ? 0.95 : 0.74, wh ? 0.85 : 0.38); } });
+      if (!cityBuf) cityBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cityBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(c), gl.STATIC_DRAW); cityBuf.n = c.length / 6; cityBuf.x = ox; cityBuf.y = oy; cityWhole = miss === 0; }
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol);
+    gl.uniformMatrix4fv(pDot.uVP, false, mul(perspective(fovy, aspect, 0.1, 10), rot)); gl.uniform3f(pDot.uOff, 0, 0, 0); gl.uniform1f(pDot.uSize, 11 * cv.height / 720); gl.uniform1f(pDot.uGain, k * F.clamp(1.15 - (v.cover || 0) / 80, 0.15, 1));
+    gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.vertexAttribPointer(pDot.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pDot.aCol, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.POINTS, 0, starBuf.n);
+    var vp = mul(perspective(fovy, aspect, 5, 90000), view); gl.uniformMatrix4fv(pDot.uVP, false, vp); gl.uniform3f(pDot.uOff, cityBuf.x - px, cityBuf.y - py, -alt); gl.uniform1f(pDot.uSize, 2600 * cv.height / 720); gl.uniform1f(pDot.uGain, k * 0.9);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cityBuf); gl.vertexAttribPointer(pDot.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pDot.aCol, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.POINTS, 0, cityBuf.n);
+    gl.disableVertexAttribArray(pDot.aCol); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
+    drawLamps(vp, px, py, alt, 1, 1.5);
+  }
 
   /* ---- Amman's tall buildings: each outline from OpenStreetMap raised to its height, standing on the land's own height ---- */
   function ears(q) { // cut a simple outline into triangles
@@ -297,13 +327,14 @@
       gl.uniformMatrix4fv(pCloud.uVP, false, mul(perspective(fovy, aspect, 20, 200000), view)); gl.uniform3f(pCloud.uOff, 0, 0, v.cloudBase - s.alt); gl.uniform2f(pCloud.uUv, (px / 14000) % 1, (py / 14000) % 1);
       gl.uniform1f(pCloud.uFog, 1000 / Math.min(fogDist, 45000)); gl.uniform3f(pCloud.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pCloud.uCover, F.clamp(v.cover / 100, 0, 1)); gl.uniform1i(pCloud.uTex, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cloudTex);
       gl.bindBuffer(gl.ARRAY_BUFFER, cloudBuf); gl.enableVertexAttribArray(pCloud.aPos); gl.vertexAttribPointer(pCloud.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
+    try { nightPass(v, view, rot, fovy, aspect, px, py, s.alt); } catch (e) { S.error('night: ' + e.message); }
     // the other aircraft in the real sky, drawn large enough to pick out, each pointing the way it flies
     farVP = mul(perspective(fovy, aspect, 30, 250000), view); farPos = [px, py, s.alt];
     if (parts.length && v.others && v.others.length) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, farVP); gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
       for (var oi = 0; oi < v.others.length; oi++) { var oa = v.others[oi], op = v.otherAt(oa, v.now), ox = op[1] * KX - px, oy = op[0] * R - py, oz = op[2] - s.alt, od = Math.hypot(ox, oy, oz); if (od > 60000 || od < 150) continue;
         var sc = F.clamp(od / 1500, 1, 14), ct = Math.cos(oa.trk), st = Math.sin(oa.trk), om = new Float32Array([-ct * sc, st * sc, 0, 0, 0, 0, sc, 0, st * sc, ct * sc, 0, 0, ox, oy, oz, 1]);
         gl.uniformMatrix4fv(pPlane.uM, false, om);
-        for (i = 0; i < parts.length; i++) { var q = parts[i]; if (q.gear) continue; gl.uniform3f(pPlane.uCol, q.col[0], q.col[1], q.col[2]); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, q.n); } }
+        for (i = 0; i < parts.length; i++) { var q = parts[i]; if (q.gear) continue; gl.uniform3f(pPlane.uCol, q.col[0] * DIM[0], q.col[1] * DIM[1], q.col[2] * DIM[2]); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, q.n); } }
       gl.disableVertexAttribArray(pPlane.aNor); }
     // the approach ribbons and the plane, in front of everything near
     var vp = mul(perspective(fovy, aspect, 2, 30000), view); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -318,7 +349,7 @@
       var m = new Float32Array([-rw[0], -rw[1], -rw[2], 0, uw[0], uw[1], uw[2], 0, f[0], f[1], f[2], 0, 0, 0, 0, 1]);          // the model's +X is its left wing, +Y up, +Z the nose
       gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, vp); gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
       for (i = 0; i < parts.length; i++) { var p = parts[i]; if (p.gear) { if (s.gear < 0.03) continue; var lift = (1 - s.gear) * 2.3, mg = new Float32Array(m); mg[12] = uw[0] * lift; mg[13] = uw[1] * lift; mg[14] = uw[2] * lift; gl.uniformMatrix4fv(pPlane.uM, false, mg); } else gl.uniformMatrix4fv(pPlane.uM, false, m);
-        gl.uniform3f(pPlane.uCol, p.col[0], p.col[1], p.col[2]); gl.bindBuffer(gl.ARRAY_BUFFER, p.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
+        gl.uniform3f(pPlane.uCol, p.col[0] * (DIM[0] + 0.16 * NIGHT), p.col[1] * (DIM[1] + 0.16 * NIGHT), p.col[2] * (DIM[2] + 0.12 * NIGHT)); gl.bindBuffer(gl.ARRAY_BUFFER, p.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
       gl.disableVertexAttribArray(pPlane.aNor); }
   }
 

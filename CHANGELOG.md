@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.57
+
+Flight simulator:
+
+- **Night and day follow Amman's real clock.** When the sun is down over Amman the picture dims to moonlight, warm at
+  dusk and dawn, and the lights come out: stars, the lamps of Amman, Zarqa and Madaba, and the runway's lights, larger
+  and brighter. The full engine sets its sun to the real hour too. (A computer's start panel can still ask for another hour.)
+- **Two more announcements from the captain**, each played once per visit: over the old city and the Citadel, and over
+  the Dead Sea.
+- **The engine from the TV remote.** The remote's list opens on "more engine" and "less engine", ten per cent a press,
+  with the list staying open; take-off and landing at Queen Alia are next in the list, above everything else.
+- **A faster plane**: top speed up from about 1,040 to about 1,440 km/h. The engines now push only so hard, so the
+  take-off run takes about nine seconds instead of two.
+- Rolling along sloping ground no longer bounces the plane into the air and scores a landing.
+
 ## 3.56
 
 Flight simulator, on the pictured ground (the light engine):
