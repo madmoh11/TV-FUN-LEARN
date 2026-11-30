@@ -143,7 +143,8 @@
   /* ---- Queen Alia's two runways, drawn rather than photographed: a surface with every painted mark as sharp geometry
      lying on the land's own height, the numbers at each end, and the lights along the edges, the centre and the approach.
      Thresholds from the OurAirports data (public domain); marks to the usual pattern for a 60 m instrument runway. ---- */
-  var STRIPS = [{ a: [31.7267, 35.9696], b: [31.7322, 36.0075], ids: ['08', 'L', '26', 'R'], tint: [1, 1, 1] }, { a: [31.7144, 35.9806], b: [31.7199, 36.0185], ids: ['08', 'R', '26', 'L'], tint: [1.5, 1.47, 1.38] }];
+  var STRIPS = [{ a: [31.7267, 35.9696], b: [31.7322, 36.0075], ids: ['08', 'L', '26', 'R'], tint: [1, 1, 1] }, { a: [31.7144, 35.9806], b: [31.7199, 36.0185], ids: ['08', 'R', '26', 'L'], tint: [1.5, 1.47, 1.38] },
+    { a: [31.9663, 35.9760], b: [31.9791, 36.0072], ids: ['06', '', '24', ''], tint: [1.05, 1.05, 1.05], w: 45 }, { a: [29.5980, 35.0133], b: [29.6240, 35.0224], ids: ['01', '', '19', ''], tint: [1.1, 1.08, 1.04], w: 45 }];          // Queen Alia's two, Amman's city airport at Marka, and Aqaba
   function paintAsphalt() { var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'), seed = 11, i; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     g.fillStyle = '#3b3d41'; g.fillRect(0, 0, 256, 256); for (i = 0; i < 5200; i++) { var q = 40 + Math.floor(rnd() * 46); g.fillStyle = 'rgba(' + q + ',' + q + ',' + (q + 3) + ',' + (0.25 + rnd() * 0.5) + ')'; g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2); }
     for (i = 0; i < 14; i++) { g.fillStyle = 'rgba(20,21,23,' + (0.05 + rnd() * 0.07) + ')'; g.fillRect(rnd() * 256, 0, 6 + rnd() * 26, 256); } g.fillStyle = 'rgba(15,15,16,.5)'; g.fillRect(0, 127, 256, 1.5); g.fillRect(127, 0, 1.5, 256);
@@ -154,8 +155,8 @@
     g.save(); g.translate(128, 512 - 15 * 16); g.scale(0.6, 1); g.fillText(num, 0, 0); g.restore(); g.save(); g.translate(128, 512); g.scale(0.6, 1); g.fillText(side, 0, 0); g.restore();
     var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
-  function makeStrips() { var out = [], missing = 0; if (!asphalt) asphalt = paintAsphalt();
-    STRIPS.forEach(function (st) { var ox = st.a[1] * D * KX, oy = st.a[0] * D * R, ex = st.b[1] * D * KX - ox, ey = st.b[0] * D * R - oy, L = Math.hypot(ex, ey), ax = ex / L, ay = ey / L, nx = ay, ny = -ax, HW = 30.5;
+  function makeStrips(key) { var out = [], missing = 0; if (!asphalt) asphalt = paintAsphalt();
+    STRIPS.forEach(function (st) { if (!st.near) return; var ox = st.a[1] * D * KX, oy = st.a[0] * D * R, ex = st.b[1] * D * KX - ox, ey = st.b[0] * D * R - oy, L = Math.hypot(ex, ey), ax = ex / L, ay = ey / L, nx = ay, ny = -ax, HW = (st.w || 61) / 2, wide = HW > 26;
       // a point s metres along from the first threshold and c metres to the right, on the land
       function P(s2, c, lift) { var x = ax * s2 + nx * c, y = ay * s2 + ny * c, h = heightAt((oy + y) / R, (ox + x) / KX, HZ); if (h === undefined || h === null) { missing++; h = RW.elev; } return [x, y, h + (lift || 0.35)]; }
       function quad(v, p0, p1, p2, p3) { v.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]); }
@@ -168,28 +169,29 @@
       for (s2 = 96; s2 < L - 96 - 30; s2 += 50) band(white, s2, s2 + 30, -0.45, 0.45);                       // the centre line
       var names = [];
       [0, 1].forEach(function (end) { function S2(v) { return end ? L - v : v; } var k = end ? -1 : 1;          // each end, seen from its own threshold
-        for (i = 0; i < 8; i++) { var c0 = 1.8 + i * 3.6; band(white, S2(6), S2(36), k * c0, k * (c0 + 1.8)); band(white, S2(6), S2(36), -k * c0, -k * (c0 + 1.8)); }          // the threshold's piano keys
-        band(white, S2(400), S2(460), 9, 19); band(white, S2(400), S2(460), -9, -19);                          // the aiming point
-        [[150, 3], [300, 3], [600, 2], [750, 1], [900, 1]].forEach(function (z) { for (i = 0; i < z[1]; i++) { var c1 = 9 + i * 3.3; band(white, S2(z[0]), S2(z[0] + 22.5), c1, c1 + 1.8); band(white, S2(z[0]), S2(z[0] + 22.5), -c1, -c1 - 1.8); } });          // the touchdown marks
+        for (i = 0; i < (wide ? 8 : 6); i++) { var c0 = 1.8 + i * 3.6; band(white, S2(6), S2(36), k * c0, k * (c0 + 1.8)); band(white, S2(6), S2(36), -k * c0, -k * (c0 + 1.8)); }          // the threshold's piano keys
+        band(white, S2(400), S2(460), wide ? 9 : 6.5, wide ? 19 : 15); band(white, S2(400), S2(460), wide ? -9 : -6.5, wide ? -19 : -15);                          // the aiming point
+        [[150, 3], [300, 3], [600, 2], [750, 1], [900, 1]].forEach(function (z) { for (i = 0; i < z[1]; i++) { var c1 = (wide ? 9 : 6.5) + i * 3.3; band(white, S2(z[0]), S2(z[0] + 22.5), c1, c1 + 1.8); band(white, S2(z[0]), S2(z[0] + 22.5), -c1, -c1 - 1.8); } });          // the touchdown marks
         for (i = 0; i < 2; i++) { var s0 = -60 + i * 30; [1, -1].forEach(function (sd) { quad(yellow, P(S2(s0 + 15), 0, 0.4), P(S2(s0 + 17), 0, 0.4), P(S2(s0 + 2), sd * HW, 0.4), P(S2(s0), sd * HW, 0.4)); }); }          // the arrows of the paved end before the threshold
         for (i = 0; i < 9; i++) { var rc = 4 + ((i * 37) % 11), rs = 250 + ((i * 53) % 260); band(rubber, S2(rs), S2(rs + 160 + (i * 29) % 120), rc, rc + 0.8); band(rubber, S2(rs), S2(rs + 160 + (i * 29) % 120), -rc, -rc - 0.8); }          // tyre marks where planes touch down
         var a0 = P(S2(46), -8 * k, 0.42), a1 = P(S2(78), -8 * k, 0.42), a2 = P(S2(78), 8 * k, 0.42), a3 = P(S2(46), 8 * k, 0.42);
         names.push({ v: [a0[0], a0[1], a0[2], 0, 1, a1[0], a1[1], a1[2], 0, 0, a2[0], a2[1], a2[2], 1, 0, a0[0], a0[1], a0[2], 0, 1, a2[0], a2[1], a2[2], 1, 0, a3[0], a3[1], a3[2], 1, 1], num: st.ids[end * 2], side: st.ids[end * 2 + 1] });
         function lamp(sv, c, col, up) { var q = P(S2(sv), c, up || 0.7); lights.push(q[0], q[1], q[2], col[0], col[1], col[2]); }
-        for (i = -9; i <= 9; i++) { lamp(0, i * 3.2, [0.25, 1, 0.4]); lamp(-2, i * 3.2, [1, 0.2, 0.15]); }   // green over the threshold for those landing, red for those running out of runway
+        var nl2 = Math.floor(HW / 3.2); for (i = -nl2; i <= nl2; i++) { lamp(0, i * 3.2, [0.25, 1, 0.4]); lamp(-2, i * 3.2, [1, 0.2, 0.15]); }   // green over the threshold for those landing, red for those running out of runway
         for (i = 1; i <= 30; i++) { lamp(-i * 30, 0, [1, 0.97, 0.9], 1.2); lamp(-i * 30, 1.6, [1, 0.97, 0.9], 1.2); lamp(-i * 30, -1.6, [1, 0.97, 0.9], 1.2); if (i <= 9) { lamp(-i * 30, 9, [1, 0.25, 0.2], 1.2); lamp(-i * 30, -9, [1, 0.25, 0.2], 1.2); } }          // the approach lights, 900 m of them
         for (i = -7; i <= 7; i++) if (Math.abs(i) > 1) lamp(-300, i * 3, [1, 0.97, 0.9], 1.2);                // and their crossbar
       });
       for (s2 = 60; s2 < L; s2 += 60) { e = s2 > L - 600 || s2 < 600 ? [1, 0.82, 0.3] : [1, 0.98, 0.92]; [1, -1].forEach(function (sd) { var q = P(s2, sd * (HW + 1.5), 0.7); lights.push(q[0], q[1], q[2], e[0], e[1], e[2]); }); }          // the edge lights, amber toward each end
       for (s2 = 15; s2 < L; s2 += 30) { var q2 = P(s2, 0, 0.45); lights.push(q2[0], q2[1], q2[2], 0.95, 0.95, 0.9); }
       function buf(a) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b: b, n: a.length }; }
-      out.push({ x: ox, y: oy, tint: st.tint, slab: buf(slab), white: buf(white), yellow: buf(yellow), rubber: buf(rubber), lights: buf(lights), L: L, ax: ax, ay: ay, nx: nx, ny: ny, elev: [P(0, 0, 0)[2], P(L, 0, 0)[2]],
+      out.push({ x: ox, y: oy, HW: HW, tint: st.tint, slab: buf(slab), white: buf(white), yellow: buf(yellow), rubber: buf(rubber), lights: buf(lights), L: L, ax: ax, ay: ay, nx: nx, ny: ny, elev: [P(0, 0, 0)[2], P(L, 0, 0)[2]],
         names: names.map(function (nm) { var o = buf(nm.v); o.tex = paintName(nm.num, nm.side); return o; }) }); });
     if (strips) strips.forEach(function (o) { [o.slab, o.white, o.yellow, o.rubber, o.lights].concat(o.names).forEach(function (q) { gl.deleteBuffer(q.b); if (q.tex) gl.deleteTexture(q.tex); }); });
-    strips = out; strips.whole = missing === 0; }
+    strips = out; strips.whole = missing === 0; strips.key = key; }
   function drawStrips(v, vp, px, py, alt) {
-    var near = false, i, j; for (i = 0; i < STRIPS.length; i++) { var dx = STRIPS[i].a[1] * D * KX - px, dy = STRIPS[i].a[0] * D * R - py; if (dx * dx + dy * dy < 45000 * 45000) near = true; } if (!near) return;
-    if (!strips || (!strips.whole && v.now - stripsAt > 1500)) { stripsAt = v.now; makeStrips(); }
+    var key = '', i, j; for (i = 0; i < STRIPS.length; i++) { var dx = STRIPS[i].a[1] * D * KX - px, dy = STRIPS[i].a[0] * D * R - py; STRIPS[i].near = dx * dx + dy * dy < 45000 * 45000; key += STRIPS[i].near ? '1' : '0'; }
+    if (key.indexOf('1') < 0) { if (strips && strips.length) makeStrips(key); return; }          // only the runways within reach are built, and they are let go when the plane has left them behind
+    if (!strips || strips.key !== key || (!strips.whole && v.now - stripsAt > 1500)) { stripsAt = v.now; makeStrips(key); }
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     for (i = 0; i < strips.length; i++) { var o = strips[i], ox = o.x - px, oy = o.y - py;
       gl.useProgram(pTex.p); gl.uniformMatrix4fv(pTex.uVP, false, vp); gl.uniform3f(pTex.uOff, ox, oy, -alt); gl.uniform3f(pTex.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pTex.uFog, 1 / fogDist); gl.uniform1i(pTex.uTex, 0); gl.activeTexture(gl.TEXTURE0);
@@ -202,10 +204,10 @@
       gl.disableVertexAttribArray(pTex.aUv); }
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); if (NIGHT < 0.12) drawLamps(vp, px, py, alt, 1, 1);
   }
-  function drawLamps(vp, px, py, alt, gain, big) { var i, j; if (!strips) return; gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+  function drawLamps(vp, px, py, alt, gain, big) { var i, j; if (!strips || !strips.length) return; gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
     // the lights, and beside each touchdown point four that show red or white by how steeply the plane is coming down to them
     var pv = []; for (i = 0; i < strips.length; i++) { var st = strips[i]; [0, 1].forEach(function (end) { var sv = end ? st.L - 420 : 420, k = end ? -1 : 1, bx = st.ax * sv, by = st.ay * sv, z = st.elev[end] + 1, ddx = st.x + bx - px, ddy = st.y + by - py, ang = Math.atan2(alt - z, Math.hypot(ddx, ddy)) / D;
-        for (j = 0; j < 4; j++) { var c = -k * (HWL + 15 + j * 9), wh = ang > [3.5, 3.17, 2.83, 2.5][j]; pv.push(st.x - strips[0].x + bx + st.nx * c, st.y - strips[0].y + by + st.ny * c, z, 1, wh ? 1 : 0.12, wh ? 1 : 0.1); } }); }
+        for (j = 0; j < 4; j++) { var c = -k * (st.HW + 15 + j * 9), wh = ang > [3.5, 3.17, 2.83, 2.5][j]; pv.push(st.x - strips[0].x + bx + st.nx * c, st.y - strips[0].y + by + st.ny * c, z, 1, wh ? 1 : 0.12, wh ? 1 : 0.1); } }); }
     if (!papiBuf) papiBuf = gl.createBuffer(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.uniformMatrix4fv(pDot.uVP, false, vp); gl.uniform1f(pDot.uGain, gain); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol);
     for (i = 0; i <= strips.length; i++) { var last = i === strips.length, src = last ? strips[0] : strips[i]; gl.uniform3f(pDot.uOff, src.x - px, src.y - py, -alt); gl.uniform1f(pDot.uSize, (last ? 5200 : 3400) * big * cv.height / 720);
       if (last) { gl.bindBuffer(gl.ARRAY_BUFFER, papiBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pv), gl.DYNAMIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, src.lights.b);
@@ -227,7 +229,7 @@
     if (!starBuf) { var st = []; for (i = 0; i < 520; i++) { var az = rnd() * 6.2832, el = Math.asin(0.04 + rnd() * 0.96), b = 0.35 + rnd() * rnd() * 0.65; st.push(Math.cos(el) * Math.sin(az) * 5, Math.cos(el) * Math.cos(az) * 5, Math.sin(el) * 5, b, b, b * (0.9 + rnd() * 0.2)); }
       starBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(st), gl.STATIC_DRAW); starBuf.n = st.length / 6; }
     if (!cityBuf || (!cityWhole && v.now - cityAt > 3000)) { cityAt = v.now; var c = [], miss = 0, ox = 35.915 * D * KX, oy = 31.955 * D * R;
-      [[31.955, 35.915, 5200, 2300], [31.975, 35.85, 4200, 800], [31.99, 35.99, 3500, 420], [32.07, 36.09, 3200, 520], [31.716, 35.794, 1500, 200], [31.7225, 35.99, 650, 130], [31.89, 35.95, 3500, 380]].forEach(function (t) {
+      [[31.955, 35.915, 5200, 2300], [31.975, 35.85, 4200, 800], [31.99, 35.99, 3500, 420], [32.07, 36.09, 3200, 520], [31.716, 35.794, 1500, 200], [31.7225, 35.99, 650, 130], [31.89, 35.95, 3500, 380], [29.535, 35.005, 2300, 420]].forEach(function (t) {
         for (i = 0; i < t[3]; i++) { var x = t[1] * D * KX + gauss() * t[2], y = t[0] * D * R + gauss() * t[2], h = heightAt(y / R, x / KX, HZ); if (h === undefined || h === null) { miss++; h = 850; } var wh = rnd() < 0.22;
           c.push(x - ox, y - oy, h + 9, 1, wh ? 0.95 : 0.74, wh ? 0.85 : 0.38); } });
       if (!cityBuf) cityBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cityBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(c), gl.STATIC_DRAW); cityBuf.n = c.length / 6; cityBuf.x = ox; cityBuf.y = oy; cityWhole = miss === 0; }
@@ -258,12 +260,12 @@
 
   /* ---- the approach lines: a flat green ribbon down each three-degree path ---- */
   var ribbon = gl.createBuffer(), ribbonAt = null;
-  function ribbons() { var v = [], base = RW.elev; [[300, -1], [3360, 1]].forEach(function (e) { var a = onLine(e[0]), b = onLine(e[0] + e[1] * 10000), ax = a[1] * D * KX, ay = a[0] * D * R, bx = b[1] * D * KX, by = b[0] * D * R;
+  function ribbons() { var v = [], base = RW.elev; ribbonKey = RW.id; [[300, -1], [RW.len - 300, 1]].forEach(function (e) { var a = onLine(e[0]), b = onLine(e[0] + e[1] * 10000), ax = a[1] * D * KX, ay = a[0] * D * R, bx = b[1] * D * KX, by = b[0] * D * R;
       var dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy), nx = -dy / l * 5, ny = dx / l * 5, h1 = base + 3, h2 = base + 3 + 10000 * Math.tan(3 * D);
       v.push(ax - nx, ay - ny, h1, ax + nx, ay + ny, h1, bx + nx, by + ny, h2, ax - nx, ay - ny, h1, bx + nx, by + ny, h2, bx - nx, by - ny, h2); });
     ribbonAt = { x: v[0], y: v[1], z: 0 }; for (var i = 0; i < v.length; i += 3) { v[i] -= ribbonAt.x; v[i + 1] -= ribbonAt.y; }
     gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); ribbonElev = base; }
-  var ribbonElev = null;
+  var ribbonElev = null, ribbonKey = '';
 
   /* ---- cloud: one soft-edged pattern, made here once, spread over a wide sheet that stays where it is over the land ---- */
   var skyNote = '', cloudTex = gl.createTexture(), cloudBuf = gl.createBuffer(), farVP = null, farPos = null;
@@ -338,7 +340,7 @@
       gl.disableVertexAttribArray(pPlane.aNor); }
     // the approach ribbons and the plane, in front of everything near
     var vp = mul(perspective(fovy, aspect, 2, 30000), view); gl.clear(gl.DEPTH_BUFFER_BIT);
-    if (v.guides) { if (ribbonElev !== RW.elev) ribbons(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, vp);
+    if (v.guides) { if (ribbonElev !== RW.elev || ribbonKey !== RW.id) ribbons(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, vp);
       gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / fogDist); gl.uniform4f(pFlat.uCol, 0.22, 1, 0.42, 0.6); gl.uniform3f(pFlat.uOff, ribbonAt.x - px, ribbonAt.y - py, -s.alt);
       gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.enableVertexAttribArray(pFlat.aPos); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 12); gl.disable(gl.BLEND); }
     // the plane has a depth range of its own, tight around it, so its painted lines sit cleanly on its skin

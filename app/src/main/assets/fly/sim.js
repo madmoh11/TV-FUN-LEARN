@@ -20,11 +20,19 @@
     { ar: 'جسر عبدون', en: 'Abdoun Bridge', lat: 31.9482, lon: 35.8825, elev: 880, hdg: 60 },
     { ar: 'جبل القلعة ووسط البلد', en: 'The Citadel and downtown', lat: 31.9544, lon: 35.9349, elev: 850, hdg: 100 },
     { ar: 'البحر الميت', en: 'The Dead Sea', lat: 31.5590, lon: 35.4732, elev: -430, hdg: 250 },
-    { ar: 'مطار الملكة علياء: الهبوط', en: 'Queen Alia airport: landing', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, final: true }];
+    { ar: 'مطار الملكة علياء: الهبوط', en: 'Queen Alia airport: landing', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, final: true },
+    { ar: 'مطار ماركا: الإقلاع', en: 'Marka airport: take-off', lat: 31.9727, lon: 35.9916, elev: 779, hdg: 65, land: true, f: 1 },
+    { ar: 'مطار العقبة: الإقلاع', en: 'Aqaba airport: take-off', lat: 29.611, lon: 35.018, elev: 53, hdg: 19, land: true, f: 2 }];
   /* Queen Alia's northern runway, 08L/26R: both ends, from the OurAirports data (public domain). 3,660 m long and 61 m wide. */
-  var RW = { lat1: 31.7267, lon1: 35.9696, lat2: 31.7322, lon2: 36.0075, elev: 719, width: 61 };
-  var RWH = F.approach(F.start(RW.lat1, RW.lon1, RW.elev, 81, 0), RW).hdg;
-  /** A point d metres along the runway from its western end (negative: before it). */
+  var FIELDS = [{ id: 'OJAI', ar: 'مطار الملكة علياء', en: 'Queen Alia', lat1: 31.7267, lon1: 35.9696, lat2: 31.7322, lon2: 36.0075, elev: 719, width: 61 },
+    { id: 'OJAM', ar: 'مطار ماركا', en: 'Marka', lat1: 31.9663, lon1: 35.9760, lat2: 31.9791, lon2: 36.0072, elev: 779, width: 45 },          // Amman's city airport, runway 06/24, 3,275 m
+    { id: 'OJAQ', ar: 'مطار العقبة', en: 'Aqaba', lat1: 29.5980, lon1: 35.0133, lat2: 29.6240, lon2: 35.0224, elev: 53, width: 45 }];           // King Hussein airport, runway 01/19, 3,004 m
+  /* The runway the plane is dealing with: the nearest airport's, or the one a place of the list names. One object, refilled, so every part of the page sees the change. */
+  var RW = {}, RWH = 0;
+  function useField(k) { var f = FIELDS[k] || FIELDS[0]; if (RW.id === f.id) return; for (var q in f) RW[q] = f[q];
+    RWH = Math.atan2((f.lon2 - f.lon1) * Math.cos(f.lat1 * D), f.lat2 - f.lat1); RW.len = Math.hypot((f.lon2 - f.lon1) * D * 6371000 * Math.cos(f.lat1 * D), (f.lat2 - f.lat1) * D * 6371000); }
+  useField(0);
+  function nearField() { if (!s) return; var best = 0, bd = 1e12; FIELDS.forEach(function (f, k) { var d = Math.hypot((s.lat / D - (f.lat1 + f.lat2) / 2) * 111200, (s.lon / D - (f.lon1 + f.lon2) / 2) * 95000); if (d < bd) { bd = d; best = k; } }); useField(best); }
   function onLine(d) { return [RW.lat1 + d * Math.cos(RWH) / 6371000 / D, RW.lon1 + d * Math.sin(RWH) / (6371000 * Math.cos(RW.lat1 * D)) / D]; }
   var $ = function (id) { return document.getElementById(id); };
   function say(t) { $('msg').textContent = t; $('msg').hidden = !t; }
@@ -100,9 +108,11 @@
   var STEP = 1 / 120, stepLeft = 0, crashAt = 0, best = 0, lastScore = -1, called = 9999; try { best = +localStorage.flyBest || 0; } catch (e) {}
   function noise(t, k) { return Math.sin(t * 1.7 + k) * 0.5 + Math.sin(t * 3.1 + k * 2) * 0.3 + Math.sin(t * 5.3 + k * 3) * 0.2; }
   var view = { mode: 0, eye: [0, -100, 20], dir: [0, 1, 0], up: [0, 0, 1], hidePlane: false, aimUp: 0, ground: null, fog: 60000, haze: 0, cover: 0, cloudBase: null, others: [], s: null, camH: 0, camE: 0, camR: 0, range: 110, fov: 1, guides: false, now: 0, dt: 0 };
+  var fieldAt = 0;
   var mis = null, misGo = false, misStars = []; try { misStars = JSON.parse(localStorage.flyMis || '[]'); } catch (e) {}
   function go(i) { if (!misGo) mis = null;
     spot = F.clamp(i | 0, 0, SPOTS.length - 1); var p = SPOTS[spot], base = B && B.flat ? 0 : p.elev;
+    if (p.land || p.final) useField(p.f || 0); else { var nb = 0, nd = 1e12; FIELDS.forEach(function (f, k) { var d = Math.hypot(p.lat - f.lat1, p.lon - f.lon1); if (d < nd) { nd = d; nb = k; } }); useField(nb); }
     RW.elev = base;
     if (p.land) { var a = onLine(90); s = F.start(a[0], a[1], base + F.GEAR, RWH / D, 0); s.onGround = true; }                      // lined up at the start of the runway
     else if (p.final) { var b = onLine(-9000); s = F.start(b[0], b[1], base + F.GEAR + 9300 * Math.tan(3 * D), RWH / D, 72);          // nine kilometres out, on the glide path, ready to land
@@ -188,6 +198,7 @@
       // the flying is worked out in fixed small steps, so a slow TV and a fast computer fly the same plane
       stepLeft += dt; var first = true, was = s.onGround && s.v < s.vr; while (stepLeft >= STEP) { stepLeft -= STEP; if (!first) inp.level = false; if (!crashAt) F.step(s, inp, STEP, groundH); first = false; }
       if (was && s.onGround && s.v >= s.vr && s.thr > 0.5) warn('rotate', 8000); }
+    if (now - fieldAt > 2000 && !s.onGround) { fieldAt = now; nearField(); }
     ap = F.approach(s, RW); if (ap.on && s.onGround && groundH != null) RW.elev = groundH;
     if (s.touch !== touchSeen) { touchSeen = s.touch;                 // the wheels have just met the ground: say how it went, shake the camera, make the sound
       lastScore = ap.on ? F.score(s, ap) : -1; if (lastScore > best) { best = lastScore; try { localStorage.flyBest = best; } catch (e) {} }
@@ -198,10 +209,10 @@
     if (!s.onGround && Math.abs(wind.bump) > 1.5) shake = Math.max(shake, Math.min(0.5, Math.abs(wind.bump) / 9));
     if (s.stall) shake = Math.max(shake, 0.22); if (s.onGround && s.v > 8) shake = Math.max(shake, s.belly ? 0.5 : 0.05 + s.v / 2500);
     shake *= Math.exp(-dt * 3.2); sound();
-    if (crashAt && now - crashAt > 4200) { crashAt = 0; if (mis && mis.i === 0 && mis.step >= 3) { var keep = mis; misGo = true; try { go(5); } finally { misGo = false; } mis = keep; mis.step = 3; mis.touch = s.touch; } else if (mis) startMission(mis.i, true); else go(spot); }
+    if (crashAt && now - crashAt > 4200) { crashAt = 0; if (mis && mis.i === 0 && mis.step >= 3) { var keep = mis; misGo = true; try { go(5); } finally { misGo = false; } mis = keep; mis.step = 3; mis.touch = s.touch; } else if (mis && mis.i === 5) { var keep5 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep5; mis.wait = false; mis.touch = s.touch; flewLeg = false; } else if (mis) startMission(mis.i, true); else go(spot); }
     mission(now, dt);
     // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
-    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && !mis && calm(now)) announce('captain');
+    if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && !mis && RW.id === 'OJAI' && calm(now)) announce('captain');
     else if (said.captain && !s.onGround && (!ap || !ap.show) && !speaking()) said.captain = false;
     // over the old city, and over the Dead Sea: the captain points each out, once for each visit
     if (ready && welcomed && !s.onGround && calm(now)) AREAS.forEach(function (a) { var d = Math.hypot((s.lat - a.lat * D) * 6371000, (s.lon - a.lon * D) * 6371000 * Math.cos(s.lat));
@@ -215,7 +226,7 @@
     if (ready && quiet && !s.onGround && Math.abs(wind.bump) > 3.2 && aglV > 200) announce('turbulence');
     if (!s.onGround && ap && ap.show && ap.dist < 4000 && ap.dist > 0 && aglV < 300) lowPass = true;          // low on the approach
     if (lowPass && !s.onGround && aglV > 380 && s.vs > 4) { lowPass = false; if (quiet && !mis) again('goaround'); } if (s.onGround) lowPass = false;
-    if (ready && quiet && !landedSaid && s.onGround && ap && ap.on && s.v < 14 && !crashAt && now > touchUntil - 2500) { landedSaid = true; if (!mis) again('landed'); }
+    if (ready && quiet && !landedSaid && s.onGround && ap && ap.on && s.v < 14 && !crashAt && now > touchUntil - 2500) { landedSaid = true; if (!mis && RW.id === 'OJAI') again('landed'); }
     // the cockpit's own warnings
     if (!s.onGround && s.stall) warn('w_stall', 4500);
     if (!s.onGround && s.over) warn('w_fast', 6000);
@@ -248,17 +259,19 @@
   /* ---- the cockpit, drawn after the one in the Children's Museum's airliner: a dark shield with a row of lit square buttons, slim window posts, and a panel of round dials ---- */
 
   /* ---- missions: each is a short list of steps, every step a sentence for the pilot and a test of the plane that says when it is done ---- */
-  var MIS = [{ ar: 'رخصة الطيار', en: 'Pilot licence' }, { ar: 'جولة عمّان', en: 'Tour of Amman' }, { ar: 'رحلة البحر الميت', en: 'Dead Sea run' }, { ar: 'هبوط صعب', en: 'Hard landing' }, { ar: 'طوارئ: محرك معطّل', en: 'Emergency: engine out' }];
+  var MIS = [{ ar: 'رخصة الطيار', en: 'Pilot licence' }, { ar: 'جولة عمّان', en: 'Tour of Amman' }, { ar: 'رحلة البحر الميت', en: 'Dead Sea run' }, { ar: 'هبوط صعب', en: 'Hard landing' }, { ar: 'طوارئ: محرك معطّل', en: 'Emergency: engine out' }, { ar: 'جولة الأردن: ثلاثة مطارات', en: 'Round Jordan: three airports' }];
+  var LEGS = [[0, 1, 0], [1, 2, 6], [2, 0, 7]];          // each leg: the airport left, the airport to land at, and the place of the list that stands the plane on the first one's runway
   var RINGS = [[31.9634, 35.9065], [31.975, 35.935], [31.962, 35.962], [31.938, 35.955], [31.932, 35.925], [31.9482, 35.8825]], RINGALT = 1300;
   function mTxt(ar, en) { return AR ? ar : en; }
+  var flewLeg = false;
   function far(lat, lon) { return Math.hypot((s.lat - lat * D) * 6371000, (s.lon - lon * D) * 6371000 * Math.cos(s.lat)); }
   function startMission(i, same) { i = F.clamp(i | 0, 0, MIS.length - 1); var hv = mis && mis.i === 3 ? mis.variant - (same ? 1 : 0) : -1; misGo = true;
-    try { go(i === 0 || i === 2 ? 0 : i === 1 ? 2 : 5); } finally { misGo = false; }
+    try { go(i === 0 || i === 2 || i === 5 ? 0 : i === 1 ? 2 : 5); } finally { misGo = false; }
     mis = { i: i, step: 0, t0: performance.now(), hold: 0, touch: s.touch, note: '', noteUntil: 0, tgt: null, text: '', done: false };
     if (i === 1) { s.thr = 0.3; s.v = 120; s.alt = RINGALT; kthr = 0.3; }
     if (i === 3) { mis.variant = (hv + 1) % 3; if (mis.variant === 0) mis.wind = [(RWH / D + 80) % 360, 15]; else if (mis.variant === 1) mis.fog = 3200; else mis.sun = -25; }
     if (i === 4) { var b = onLine(-15000); s.lat = b[0] * D; s.lon = b[1] * D; s.alt = RW.elev + 1500; s.v = 95; s.thr = 0.2; s.pitch = -2 * D; s.gear = s.gearWant = 0; s.flaps = s.flapPos = 0; mis.maxThr = 0.2; kthr = 0.2; }
-    welcomed = true; if (i === 4) again('engine'); else if (same) { } else if (i === 0) again('licence'); else if (i === 1) again('tour'); else if (i === 3 && mis.variant === 0) again('crosswind'); else if (i === 3 && mis.variant === 1) again('fog'); else voice(AR ? MIS[i].ar : MIS[i].en); }          // the captain tells the cabin an engine has failed, each time the emergency begins
+    flewLeg = false; welcomed = true; if (i === 4) again('engine'); else if (same) { } else if (i === 0) again('licence'); else if (i === 1) again('tour'); else if (i === 3 && mis.variant === 0) again('crosswind'); else if (i === 3 && mis.variant === 1) again('fog'); else voice(AR ? MIS[i].ar : MIS[i].en); }          // the captain tells the cabin an engine has failed, each time the emergency begins
   function mNote(t, ms) { mis.note = t; mis.noteUntil = performance.now() + (ms || 4000); voice(t); }
   function mNext(t) { mis.step++; mis.hold = 0; mNote(t || T.mnext, 2500); }
   function mWin(stars) { stars = F.clamp(stars | 0, 1, 3); mis.done = true; mis.tgt = null; mis.maxThr = null; if (!(misStars[mis.i] >= stars)) { misStars[mis.i] = stars; try { localStorage.flyMis = JSON.stringify(misStars); } catch (e) {} }
@@ -284,6 +297,14 @@
     else if (mis.i === 3) { // one landing in bad conditions; each try brings the next kind
       mis.text = [mTxt('اهبط مع ريح جانبية قوية من الشمال', 'Land in a strong wind from the side'), mTxt('اهبط في الضباب: اتبع الأضواء', 'Land in fog: follow the lights'), mTxt('اهبط بالليل', 'Land at night')][mis.variant];
       if (okLand) mWin(mLandStars()); else if (landed) { startMission(3, true); mNote(T.mfail, 3000); } }
+    else if (mis.i === 5) { // round Jordan: Queen Alia to Marka, Marka to Aqaba, Aqaba home, a landing at each
+      var leg = LEGS[mis.step], to = FIELDS[leg[1]], onIt = RW.id === to.id; mis.best = mis.best || [];
+      mis.tgt = { lat: (to.lat1 + to.lat2) / 2, lon: (to.lon1 + to.lon2) / 2, alt: to.elev, r: 0 };
+      if (mis.wait) { mis.text = mTxt('هبطت في ' + to.ar + ' ✓  وقّف الطيارة وبنكمّل', 'Landed at ' + to.en + ' ✓  stop the plane to go on'); if (s.onGround && s.v < 6) { mis.wait = false; mis.step++; var keep2 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep2; mis.touch = s.touch; mNote(mTxt('الرحلة ' + (mis.step + 1) + ' من 3', 'Leg ' + (mis.step + 1) + ' of 3'), 3000); } }
+      else { mis.text = mTxt('الرحلة ' + (mis.step + 1) + ' من 3: من ' + FIELDS[leg[0]].ar + ' إلى ' + to.ar + '. أقلع، اتبع السهم، واهبط هناك', 'Leg ' + (mis.step + 1) + ' of 3: ' + FIELDS[leg[0]].en + ' to ' + to.en + '. Take off, follow the arrow, and land there');
+        if (okLand && onIt && flewLeg) { mis.best.push(Math.max(0, lastScore)); flewLeg = false; if (mis.step === LEGS.length - 1) { var avg = mis.best.reduce(function (a, b) { return a + b; }, 0) / mis.best.length; mWin(avg >= 75 ? 3 : avg >= 50 ? 2 : 1); } else { mis.wait = true; mNote(T.mnext, 2500); } }
+        else if (landed && !s.onGround) { } else if (landed && okLand && !onIt && flewLeg) mNote(mTxt('هذا مش المطار المطلوب', 'That is not the airport asked for'), 3000); }
+      if (!s.onGround && agl > 200) flewLeg = true; }
     else { // one engine gone: little power, and a long way to the runway
       mis.text = mTxt('محرك معطّل! أقصى قوة 20%. وصّل المدرج واهبط', 'An engine has failed! 20% power at most. Reach the runway and land') + '  •  ' + (Math.max(0, ap ? ap.dist : 0) / 1000).toFixed(1) + ' ' + T.km;
       if (okLand) mWin(mLandStars()); else if (landed) { startMission(4); mNote(T.mfail, 3000); } }
@@ -307,7 +328,7 @@
   var voxOn = true, voxSaid = '', voxUntil = 0, voxAt = 0; try { voxOn = localStorage.flyVox !== '0'; } catch (e) {}
   var VOX = [[/عجل|دولاب|دواليب|wheel|gear/, function () { kgear = !(s.gearWant > 0.5); }], [/قلاب|فلاب|flap/, function () { kflap = (s.flaps + 1) % 3; }], [/فرامل|فرمل|بريك|brake/, function () { kbrake = !kbrake; }],
     [/قمر|كابينه|cockpit/, function () { camMode = 1; }], [/كامير|camera/, nextCam], [/خريط|خارط|map/, function () { mapMode = (mapMode + 1) % 3; }], [/توازن|استقام|عدل|level/, function () { klevel = true; }],
-    [/رخص|licen/, function () { startMission(0); }], [/جول|tour/, function () { startMission(1); }], [/طوار|emergency/, function () { startMission(4); }], [/هبوط صعب|hard landing/, function () { startMission(3); }], [/رحل|trip/, function () { startMission(2); }],
+    [/الاردن|مطارات|jordan/, function () { startMission(5); }], [/مارك|marka/, function () { go(6); }], [/العقب|aqaba/, function () { go(7); }], [/رخص|licen/, function () { startMission(0); }], [/جول|tour/, function () { startMission(1); }], [/طوار|emergency/, function () { startMission(4); }], [/هبوط صعب|hard landing/, function () { startMission(3); }], [/رحل|trip/, function () { startMission(2); }],
     [/نهار|daytime/, function () { setTime(1); }], [/ليل|night/, function () { setTime(2); }], [/اقلاع|take ?off/, function () { go(0); }], [/هبوط|نزول|landing/, function () { go(5); }], [/عبدلي|بوليفارد|abdali/, function () { go(1); }], [/عبدون|abdoun/, function () { go(2); }], [/قلع|وسط البلد|citadel|downtown/, function () { go(3); }], [/البحر|الميت|dead sea/, function () { go(4); }],
     [/اقصى|فل|كامل|full/, function () { engine(1); }], [/اقوى|زود|زيد|اسرع|سرع|faster|more/, function () { engine(0.2); }], [/اخف|خفف|ابطا|هدي|slower|less/, function () { engine(-0.2); }], [/وقف المحرك|طفي|idle/, function () { engine(-1); }]];
   window.flyEar = function (on) { if (on) { voxSaid = T.hear; voxUntil = performance.now() + 6000; ping(); } else if (voxSaid === T.hear) voxUntil = 0; };
@@ -331,7 +352,7 @@
     // the runway, the places of the list and the other aircraft
     var a = at(RW.lat1 * D, RW.lon1 * D), b = at(RW.lat2 * D, RW.lon2 * D); g.strokeStyle = '#1d2733'; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     g.font = 'bold ' + Math.round(11 * u) + 'px L, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-    for (var i = 1; i < SPOTS.length - 1; i++) { var q = at(SPOTS[i].lat * D, SPOTS[i].lon * D); if (Math.hypot(q[0], q[1]) > R) continue; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(q[0], q[1], 4.5 * u, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.stroke(); }
+    for (var i = 0; i < SPOTS.length; i++) { if (SPOTS[i].land || SPOTS[i].final) continue; var q = at(SPOTS[i].lat * D, SPOTS[i].lon * D); if (Math.hypot(q[0], q[1]) > R) continue; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(q[0], q[1], 4.5 * u, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.stroke(); }
     if (mis && mis.tgt) { var mq = at(mis.tgt.lat * D, mis.tgt.lon * D), ml = Math.hypot(mq[0], mq[1]); if (ml > R - 12 * u) { mq[0] *= (R - 12 * u) / ml; mq[1] *= (R - 12 * u) / ml; } g.fillStyle = '#f2c14e'; g.strokeStyle = '#1b2230'; g.lineWidth = 2.5 * u; g.beginPath(); g.arc(mq[0], mq[1], 8 * u, 0, 7); g.fill(); g.stroke(); }
     for (var oi = 0; oi < others.length; oi++) { var op = otherAt(others[oi], now), o = at(op[0], op[1]); if (Math.hypot(o[0], o[1]) > R) continue; g.save(); g.translate(o[0], o[1]); g.rotate(others[oi].trk); g.fillStyle = '#0b63c5'; g.beginPath(); g.moveTo(0, -7 * u); g.lineTo(5 * u, 6 * u); g.lineTo(-5 * u, 6 * u); g.fill(); g.restore(); }
     g.restore(); g.save(); g.beginPath(); g.arc(R, R, R - 1, 0, 7); g.clip();

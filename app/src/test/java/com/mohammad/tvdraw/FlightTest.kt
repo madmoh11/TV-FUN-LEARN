@@ -24,7 +24,7 @@ class FlightTest {
         val lvl = p[3]; cmd("fl lvl"); assertNotEquals(lvl, Flight.poll().split(",")[3])
         val go = Flight.poll().split(",")[4]; cmd("fl menu 1"); assertEquals("1", Flight.poll().split(",")[6])
         cmd("fl go 4"); p = Flight.poll().split(","); assertNotEquals(go, p[4]); assertEquals("4", p[5]); assertEquals("choosing a place closes the list", "0", p[6])
-        cmd("fl go 99"); assertEquals("past the places come the missions, and the list ends with the last of them", "10", Flight.poll().split(",")[5])
+        cmd("fl go 99"); assertEquals("past the places come the missions, and the list ends with the last of them", "13", Flight.poll().split(",")[5])
         assertEquals("wheels and flaps are the page's to choose until the phone does", listOf("-1", "-1", "0"), Flight.poll().split(",").subList(9, 12))
         cmd("fl gear 1"); cmd("fl flap 7"); cmd("fl brk 1"); assertEquals(listOf("1", "2", "1"), Flight.poll().split(",").subList(9, 12))
         cmd("fl gear 0", "b"); assertEquals("only the pilot's phone moves the wheels", "1", Flight.poll().split(",")[9])

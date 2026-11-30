@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.64
+
+Flight simulator: Jordan's other airports.
+
+- **Marka** (Amman's city airport, runway 06/24, 3,275 m) and **Aqaba** (King Hussein airport, runway 01/19, 3,004 m)
+  are in the game at their real places, each with its runway drawn, numbered and lit like Queen Alia's, and each a
+  place to take off from in the lists. The approach aid, the map and the landing score follow whichever airport is nearest.
+- **A sixth mission, "Round Jordan"**: Queen Alia to Marka, Marka to Aqaba, Aqaba back to Queen Alia, with a landing
+  at each and stars for the three landings together. A wreck restarts the leg being flown, not the whole tour.
+- Spoken commands know "Marka", "Aqaba" and "Jordan".
+
 ## 3.63
 
 - Flight simulator, on the phone: the list of places and missions had grown past the screen, with its last entries and
