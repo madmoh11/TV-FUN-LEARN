@@ -9,6 +9,7 @@ import org.json.JSONObject
     The page itself (assets/fly) does all the flying; this only carries messages. */
 object Flight {
     const val PLACES = 6
+    const val MISSIONS = 5          // after the places in the same list: the licence, the tour, the Dead Sea run, the hard landing, the engine out
     @Volatile var pc = false; private set
     @Volatile var port = 0                       // the app's own web server, a second way to serve the page
     @Volatile private var sound = true
@@ -29,14 +30,14 @@ object Flight {
     fun command(c: Context, p: List<String>, cid: String) {
         when (p.getOrNull(1)) {
             "on" -> { x = 0; y = 0; thr = -1; menu = false; gear = -1; flaps = -1; brake = false; owner = cid; inputAt = 0L; report = ""; reportAt = 0L
-                p.getOrNull(2)?.toIntOrNull()?.let { goIdx = it.coerceIn(0, PLACES - 1) }
+                p.getOrNull(2)?.toIntOrNull()?.let { goIdx = it.coerceIn(0, PLACES + MISSIONS - 1) }
                 pc = p.getOrNull(3) == "pc"               // the picture is on a computer's browser: the TV only relays the phone
                 if (pc) { active = true; FlightEnv.start() } else if (!active) { active = true; FlightEnv.start(); try { c.startActivity(Intent(c, FlightActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Throwable) { active = false; report = "err|start" } } }
             "off" -> stop()
             "rep" -> if (pc && active) tell(try { java.net.URLDecoder.decode(p.getOrNull(2) ?: "", "UTF-8") } catch (e: Throwable) { "" })
             "c" -> if (p.size >= 5 && pilot(cid)) { x = (p[2].toIntOrNull() ?: 0).coerceIn(-100, 100); y = (p[3].toIntOrNull() ?: 0).coerceIn(-100, 100); thr = (p[4].toIntOrNull() ?: 0).coerceIn(0, 100); inputAt = now() }
             "lvl" -> if (pilot(cid)) level++
-            "go" -> if (pilot(cid)) { goIdx = (p.getOrNull(2)?.toIntOrNull() ?: 1).coerceIn(0, PLACES - 1); goSeq++; menu = false; gear = -1; flaps = -1; brake = false }      // a new place sets its own wheels and flaps
+            "go" -> if (pilot(cid)) { goIdx = (p.getOrNull(2)?.toIntOrNull() ?: 1).coerceIn(0, PLACES + MISSIONS - 1); goSeq++; menu = false; gear = -1; flaps = -1; brake = false }      // a new place sets its own wheels and flaps
             "cam" -> if (pilot(cid)) camSeq++
             "map" -> if (pilot(cid)) mapSeq++
             "gear" -> if (pilot(cid)) gear = if (p.getOrNull(2) == "1") 1 else 0

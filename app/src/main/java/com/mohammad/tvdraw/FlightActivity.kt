@@ -29,6 +29,7 @@ class FlightActivity : Activity() {
         @JavascriptInterface fun tell(s: String?) { Flight.tell(s ?: "") }
         @JavascriptInterface fun quit() { Flight.stop() }
         @JavascriptInterface fun env(): String = FlightEnv.json
+        @JavascriptInterface fun ears(on: Boolean) { ui.post { if (on) listen() else deaf() } }
         @JavascriptInterface fun alt(): String = if (Flight.port > 0) "http://127.0.0.1:${Flight.port}/fly/tv.html" else ""
     }
 
@@ -53,7 +54,36 @@ class FlightActivity : Activity() {
             w.loadUrl("https://$HOST/fly/tv.html")
         } catch (e: Throwable) { Flight.tell("err|noweb"); Flight.stop(); finish(); return }      // a TV without a system web view
         ui.postDelayed(watch, 400)
+        ui.postDelayed({ listen() }, 3000)
     }
+
+    /* Spoken commands: the TV's speech recogniser listens while the flight is on and hands each finished phrase to the page.
+       Nothing is recorded or kept; a TV without a recogniser or without leave to use the microphone simply flies without them. */
+    private var sr: android.speech.SpeechRecognizer? = null; private var wantEars = false; private var fails = 0; private var asked = false
+    private fun listen() {
+        wantEars = true
+        try {
+            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) return
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { if (!asked) { asked = true; requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 7) }; return }
+            if (sr == null) sr = android.speech.SpeechRecognizer.createSpeechRecognizer(applicationContext).also { it.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onResults(b: android.os.Bundle?) { fails = 0
+                    (b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()).take(3).forEach { t -> if (t.isNotBlank()) web?.evaluateJavascript("window.flyHeard&&flyHeard(" + org.json.JSONObject.quote(t) + ")", null) }
+                    again(200) }
+                override fun onError(e: Int) { if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { wantEars = false; return }
+                    if (e != android.speech.SpeechRecognizer.ERROR_NO_MATCH && e != android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) fails++
+                    if (fails > 8) wantEars = false else again(if (e == android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 900 else 350) }
+                override fun onPartialResults(b: android.os.Bundle?) {}; override fun onReadyForSpeech(p: android.os.Bundle?) {}; override fun onBeginningOfSpeech() {}; override fun onRmsChanged(r: Float) {}
+                override fun onBufferReceived(b: ByteArray?) {}; override fun onEndOfSpeech() {}; override fun onEvent(t: Int, p: android.os.Bundle?) {} }) }
+            begin()
+        } catch (e: Throwable) { wantEars = false }
+    }
+    private fun begin() {
+        val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-JO").putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3).putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+        try { sr?.startListening(i) } catch (e: Throwable) { wantEars = false } }
+    private fun again(ms: Long) { ui.postDelayed({ if (wantEars && web != null) begin() }, ms) }
+    private fun deaf() { wantEars = false; try { sr?.cancel() } catch (e: Throwable) { } }
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) { super.onRequestPermissionsResult(code, perms, res); if (code == 7 && res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) listen() }
 
     /** The remote flies the plane when no phone does: the arrows and OK go to the page by name, and the volume keys are the throttle. */
     override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
@@ -77,7 +107,7 @@ class FlightActivity : Activity() {
     }
 
     override fun onPause() { super.onPause(); if (!isChangingConfigurations) { Flight.stop(); finish() } }       // leaving the screen ends the flight and frees the graphics memory
-    override fun onDestroy() { ui.removeCallbacks(watch); Flight.stop()
+    override fun onDestroy() { ui.removeCallbacks(watch); ui.removeCallbacksAndMessages(null); deaf(); try { sr?.destroy() } catch (e: Throwable) { }; sr = null; Flight.stop()
         web?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); it.destroy() }; web = null; super.onDestroy() }
 
     companion object {

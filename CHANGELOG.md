@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.58
+
+Flight simulator:
+
+- **Five missions**, in the remote's list and the phone's list of places, each scored with one to three stars that are kept:
+  - *Pilot licence*: five lessons in a row (take-off, a turn to a heading, holding a height, the approach, the landing).
+  - *Tour of Amman*: six rings in the air around the city, against the clock.
+  - *Dead Sea run*: take off, go below the level of the sea over the Dead Sea, and come home to land.
+  - *Hard landing*: a strong wind from the side, then fog, then night, a different one each try.
+  - *Emergency*: an engine has failed far from the runway; 22% power at most.
+  A panel at the top states the task, with an arrow, the distance and the height of the next target, which is also marked
+  on the map; a ring to fly through is drawn in the sky.
+- **Spoken commands.** While flying, the TV listens and a short phrase works a control: wheels, flaps, brakes, camera,
+  cockpit, map, level, more or less engine, a place by name, or a mission. A switch in the remote's list turns it off.
+  Nothing is recorded or kept.
+
 ## 3.57
 
 Flight simulator:
