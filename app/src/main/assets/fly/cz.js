@@ -74,8 +74,8 @@
     await ground();
     // with no photographed city, Amman's tall buildings stand as plain blocks on the land, from OpenStreetMap's outlines and heights
     fetch('towers.json').then(function (r) { return r.json(); }).then(function (j) { var tints = ['#8fa3b8', '#a3abb5', '#7d92a3', '#b5afa3', '#6f8499'];
-      j.b.forEach(function (b, i) { var flat = []; b.p.forEach(function (c) { flat.push(c[1], c[0]); });
-        viewer.entities.add({ polygon: { hierarchy: C.Cartesian3.fromDegreesArray(flat), height: 0, heightReference: C.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: b.h, extrudedHeightReference: C.HeightReference.RELATIVE_TO_GROUND, material: C.Color.fromCssColorString(tints[i % tints.length]), outline: false } }); }); }).catch(function () {});
+      j.b.forEach(function (b, i) { if (b.flag || b.p.length < 3) return; var flat = []; b.p.forEach(function (c) { flat.push(c[1], c[0]); });
+        viewer.entities.add({ polygon: { hierarchy: C.Cartesian3.fromDegreesArray(flat), height: 0, heightReference: C.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: b.h, extrudedHeightReference: C.HeightReference.RELATIVE_TO_GROUND, material: b.c ? new C.Color(b.c[0], b.c[1], b.c[2], 1) : C.Color.fromCssColorString(tints[i % tints.length]), outline: false } }); }); }).catch(function () {});
   }
 
   /* ---- the plane ---- */

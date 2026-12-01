@@ -14,3 +14,6 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# pictures for the landmark cards: other people's footage, kept out of the repository and its releases
+app/src/main/assets/fly/cards/

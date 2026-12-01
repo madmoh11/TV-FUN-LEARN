@@ -79,3 +79,4 @@ US National Weather Service (the airport's report, public domain), [Open-Meteo](
 aloft and cloud, CC BY 4.0), and [adsb.lol](https://adsb.lol/) (aircraft positions, Open Database License).
 - Flight simulator moving map: Esri World Street Map tiles (Esri, HERE, Garmin, OpenStreetMap contributors and others).
 - Flight simulator tall buildings (`towers.json`): outlines and heights © OpenStreetMap contributors, Open Database License (ODbL).
+- Flight simulator road lamps (`roads.json`) and landmark outlines: © OpenStreetMap contributors, Open Database License (ODbL).

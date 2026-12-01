@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.67
+
+Flight simulator: Jordan's landmarks.
+
+- **Landmarks stand in the land** (light engine): the great flagpole in Amman, 126 m tall, with Jordan's flag rippling
+  the way the wind blows; King Abdullah I Mosque with its blue dome and two minarets; Ajloun Castle and Karak Castle on
+  their hills; and the Monastery at Petra. Outlines and places from OpenStreetMap.
+- **Three more places** to fly to: the flagpole, Ajloun Castle, and Petra's Monastery.
+- **The city at night follows its streets**: lamps along Amman's real main roads, lit windows scattered up the towers,
+  and a red lamp on each tower's top, in place of lights sprinkled at random.
+- **A landmark's card**: its name appears for a few seconds as the plane arrives, with a picture where the app
+  carries one. The pictures are not part of this repository or its releases.
+
 ## 3.66
 
 Flight simulator: the plane comes alive.

@@ -29,7 +29,7 @@
   }
   var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
   var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
+  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null, flagAt = null, flagBuf = null, winLights = [], roadPts = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
@@ -229,9 +229,11 @@
     if (!starBuf) { var st = []; for (i = 0; i < 520; i++) { var az = rnd() * 6.2832, el = Math.asin(0.04 + rnd() * 0.96), b = 0.35 + rnd() * rnd() * 0.65; st.push(Math.cos(el) * Math.sin(az) * 5, Math.cos(el) * Math.cos(az) * 5, Math.sin(el) * 5, b, b, b * (0.9 + rnd() * 0.2)); }
       starBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(st), gl.STATIC_DRAW); starBuf.n = st.length / 6; }
     if (!cityBuf || (!cityWhole && v.now - cityAt > 3000)) { cityAt = v.now; var c = [], miss = 0, ox = 35.915 * D * KX, oy = 31.955 * D * R;
-      [[31.955, 35.915, 5200, 2300], [31.975, 35.85, 4200, 800], [31.99, 35.99, 3500, 420], [32.07, 36.09, 3200, 520], [31.716, 35.794, 1500, 200], [31.7225, 35.99, 650, 130], [31.89, 35.95, 3500, 380], [29.535, 35.005, 2300, 420]].forEach(function (t) {
+      [[31.955, 35.915, 5200, roadPts ? 900 : 2300], [31.975, 35.85, 4200, roadPts ? 320 : 800], [31.99, 35.99, 3500, roadPts ? 180 : 420], [32.07, 36.09, 3200, 520], [31.716, 35.794, 1500, 200], [31.7225, 35.99, 650, 130], [31.89, 35.95, 3500, 380], [29.535, 35.005, 2300, 420]].forEach(function (t) {
         for (i = 0; i < t[3]; i++) { var x = t[1] * D * KX + gauss() * t[2], y = t[0] * D * R + gauss() * t[2], h = heightAt(y / R, x / KX, HZ); if (h === undefined || h === null) { miss++; h = 850; } var wh = rnd() < 0.22;
           c.push(x - ox, y - oy, h + 9, 1, wh ? 0.95 : 0.74, wh ? 0.85 : 0.38); } });
+      if (roadPts) for (i = 0; i < roadPts.length; i += 2) { var rx = roadPts[i + 1] / 1e5 * D * KX, ry = roadPts[i] / 1e5 * D * R, rh = heightAt(ry / R, rx / KX, HZ); if (rh === undefined || rh === null) { miss++; rh = 900; } c.push(rx - ox, ry - oy, rh + 10, 1, 0.64, 0.24); }          // the main roads, a lamp every 75 m
+      for (i = 0; i < winLights.length; i += 3) { var top2 = winLights[i + 2] < 0; c.push(winLights[i] - ox, winLights[i + 1] - oy, Math.abs(winLights[i + 2]), 1, top2 ? 0.1 : 0.86, top2 ? 0.08 : 0.6); }          // lit windows, and a red lamp on each tower's top
       if (!cityBuf) cityBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cityBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(c), gl.STATIC_DRAW); cityBuf.n = c.length / 6; cityBuf.x = ox; cityBuf.y = oy; cityWhole = miss === 0; }
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol);
     gl.uniformMatrix4fv(pDot.uVP, false, mul(perspective(fovy, aspect, 0.1, 10), rot)); gl.uniform3f(pDot.uOff, 0, 0, 0); gl.uniform1f(pDot.uSize, 11 * cv.height / 720); gl.uniform1f(pDot.uGain, k * F.clamp(1.15 - (v.cover || 0) / 80, 0.15, 1));
@@ -250,13 +252,27 @@
         if (side(A, B, C2) <= 0) continue; var inside = false; for (var j = 0; j < idx.length && !inside; j++) { var k = idx[j]; if (k === i0 || k === i1 || k === i2) continue; var P = q[k]; if (side(A, B, P) >= 0 && side(B, C2, P) >= 0 && side(C2, A, P) >= 0) inside = true; }
         if (inside) continue; out.push(A, B, C2); idx.splice(i, 1); cut = true; break; } if (!cut) break; }
     if (idx.length >= 3) for (i = 1; i < idx.length - 1; i++) out.push(q[idx[0]], q[idx[i]], q[idx[i + 1]]); return out; }
+  fetch('roads.json').then(function (r) { return r.json(); }).then(function (j) { roadPts = j.p; cityBuf = null; cityWhole = false; }).catch(function () {});
   fetch('towers.json').then(function (r) { return r.json(); }).then(function (j) { var list = [], tints = [[0.5, 0.6, 0.7], [0.62, 0.66, 0.7], [0.46, 0.55, 0.62], [0.7, 0.68, 0.62], [0.4, 0.5, 0.6]];
+    function push(v, ox, oy, e, col, far) { var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); list.push({ b: buf, n: v.length / 6, x: ox, y: oy, e: e, col: col }); }
+    function prism(v, q, z0, z1) { for (var i = 0, n = q.length; i < n; i++) { var a = q[i], c = q[(i + 1) % n], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
+        v.push(a[0], a[1], z0, nx, ny, 0, c[0], c[1], z0, nx, ny, 0, c[0], c[1], z1, nx, ny, 0, a[0], a[1], z0, nx, ny, 0, c[0], c[1], z1, nx, ny, 0, a[0], a[1], z1, nx, ny, 0); } ears(q).forEach(function (c) { v.push(c[0], c[1], z1, 0, 0, 1); }); }
+    function square(cx, cy, r) { return [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]]; }
+    var seed = 3; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     j.b.forEach(function (b, bi) { var ox = b.p[0][1] * D * KX, oy = b.p[0][0] * D * R, q = b.p.map(function (c) { return [c[1] * D * KX - ox, c[0] * D * R - oy]; }), v = [], top = b.h + 2, n = q.length, i;
+      if (b.flag) { prism(v, square(0, 0, 0.9), 0, b.h); push(v, ox, oy, b.e, [0.9, 0.9, 0.9]); flagAt = { x: ox, y: oy, e: b.e, h: b.h }; return; }          // the great flagpole: its flag is drawn each frame, flying downwind
+      var cx = 0, cy = 0; q.forEach(function (c) { cx += c[0] / n; cy += c[1] / n; });
+      if (b.dome) { var dv = [], dr = b.dome[0], dk = b.dome[1], RN = 7, SG = 18, ri, si; function dp(ri, si) { var el = ri / RN * 1.5708, az = si / SG * 6.2832; return [cx + Math.cos(el) * Math.cos(az) * dr, cy + Math.cos(el) * Math.sin(az) * dr, top + Math.sin(el) * dr * dk, Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)]; }
+        for (ri = 0; ri < RN; ri++) for (si = 0; si < SG; si++) { var d0 = dp(ri, si), d1 = dp(ri, si + 1), d2 = dp(ri + 1, si + 1), d3 = dp(ri + 1, si); [d0, d1, d2, d0, d2, d3].forEach(function (c) { dv.push(c[0], c[1], c[2], c[3], c[4], c[5]); }); }
+        push(dv, ox, oy, b.e, b.dome.slice(2)); }
+      if (b.mins) { var mv = []; [[-1, -1], [1, 1]].forEach(function (c) { var mx = cx + c[0] * 44, my = cy + c[1] * 44; prism(mv, square(mx, my, 2.2), 0, 34); prism(mv, square(mx, my, 1.3), 34, 44); }); push(mv, ox, oy, b.e, b.c); }
+      if (!b.c && b.h >= 30) { var per = 0; for (i = 0; i < n; i++) per += Math.hypot(q[(i + 1) % n][0] - q[i][0], q[(i + 1) % n][1] - q[i][1]); var cnt = Math.min(70, Math.round(per * b.h / 320));          // lit windows, scattered up the walls, for the night
+        for (i = 0; i < cnt; i++) { var k = Math.floor(rnd() * n), t = rnd(), a2 = q[k], c2 = q[(k + 1) % n]; winLights.push(ox + a2[0] + (c2[0] - a2[0]) * t, oy + a2[1] + (c2[1] - a2[1]) * t, b.e + 6 + rnd() * (b.h - 8)); } winLights.push(ox + cx, oy + cy, -(b.e + b.h + 4)); }
       for (i = 0; i < n; i++) { var a = q[i], c = q[(i + 1) % n], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
         v.push(a[0], a[1], 0, nx, ny, 0, c[0], c[1], 0, nx, ny, 0, c[0], c[1], top, nx, ny, 0, a[0], a[1], 0, nx, ny, 0, c[0], c[1], top, nx, ny, 0, a[0], a[1], top, nx, ny, 0); }
       ears(q).forEach(function (c) { v.push(c[0], c[1], top, 0, 0, 1); });
-      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); list.push({ b: buf, n: v.length / 6, x: ox, y: oy, e: b.e, col: tints[bi % tints.length] }); });
-    towers = list; }).catch(function (e) { S.error('towers: ' + e.message); });
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); list.push({ b: buf, n: v.length / 6, x: ox, y: oy, e: b.e, col: b.c || tints[bi % tints.length] }); });
+    towers = list; cityBuf = null; }).catch(function (e) { S.error('towers: ' + e.message); });
 
   /* ---- the approach lines: a flat green ribbon down each three-degree path ---- */
   var ribbon = gl.createBuffer(), ribbonAt = null;
@@ -312,6 +328,16 @@
       for (i = 0; i < towers.length; i++) { var tw = towers[i], tdx = tw.x - px, tdy = tw.y - py; if (tdx * tdx + tdy * tdy > 2.5e9) continue; gl.uniform3f(pTower.uOff, tdx, tdy, tw.e - s.alt); gl.uniform3f(pTower.uCol, tw.col[0], tw.col[1], tw.col[2]);
         gl.bindBuffer(gl.ARRAY_BUFFER, tw.b); gl.vertexAttribPointer(pTower.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pTower.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, tw.n); }
       gl.disableVertexAttribArray(pTower.aNor); }
+    if (flagAt && Math.hypot(flagAt.x - px, flagAt.y - py) < 25000) { // Jordan's flag on the great pole: 60 m by 30, rippling, flying the way the wind blows
+      var fw = Math.hypot(v.we || 0, v.wn || 0), fdx = fw > 0.5 ? v.we / fw : 1, fdy = fw > 0.5 ? v.wn / fw : 0, ft = v.now / 1000, SEG = 14, z1 = flagAt.h - 2, bands = [[], [], [], []];
+      function fp(u, zz) { var side = (Math.sin(u * 9 - ft * 4.2) * 2.4 + Math.sin(u * 4.3 - ft * 2.6) * 1.6) * u, droop = u * u * 5 * Math.max(0, 1 - fw / 6); return [fdx * u * 60 - fdy * side, fdy * u * 60 + fdx * side, zz - droop]; }
+      function fq(arr, u0, u1, za0, zb0, za1, zb1) { var a = fp(u0, za0), b = fp(u0, zb0), c = fp(u1, zb1), d = fp(u1, za1); arr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); }
+      for (i = 0; i < SEG; i++) { var u0 = i / SEG, u1 = (i + 1) / SEG; fq(bands[0], u0, u1, z1, z1 - 10, z1, z1 - 10); fq(bands[1], u0, u1, z1 - 10, z1 - 20, z1 - 10, z1 - 20); fq(bands[2], u0, u1, z1 - 20, z1 - 30, z1 - 20, z1 - 30);
+        if (u0 < 0.5) { var h0 = 15 * (1 - u0 / 0.5), h1 = 15 * Math.max(0, 1 - u1 / 0.5); fq(bands[3], u0, u1, z1 - 15 + h0, z1 - 15 - h0, z1 - 15 + h1, z1 - 15 - h1); } }
+      if (!flagBuf) flagBuf = gl.createBuffer(); gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, mul(perspective(fovy, aspect, 8, 60000), view)); gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / fogDist);
+      gl.uniform3f(pFlat.uOff, flagAt.x - px, flagAt.y - py, flagAt.e - s.alt); gl.enableVertexAttribArray(pFlat.aPos); gl.bindBuffer(gl.ARRAY_BUFFER, flagBuf); gl.depthFunc(gl.LEQUAL);
+      [[0.06, 0.06, 0.06], [0.96, 0.96, 0.96], [0.0, 0.48, 0.24], [0.8, 0.07, 0.15]].forEach(function (c, bi) { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bands[bi]), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.uniform4f(pFlat.uCol, c[0], c[1], c[2], 1); gl.drawArrays(gl.TRIANGLES, 0, bands[bi].length / 3); });
+      gl.depthFunc(gl.LESS); }
     // the plane's shadow on the ground when it is low: the plane itself, laid flat along the sun's rays. Every pixel of it is darkened once only.
     if (parts.length && !v.wreck && v.ground != null && s.alt - v.ground < 450) { var gz = v.ground - s.alt + 0.5, sx = 0.35 / 0.82, sy = -0.45 / 0.82, fade = F.clamp(1 - (s.alt - v.ground - 30) / 420, 0, 1);
       var ch2 = Math.cos(s.hdg), sh2 = Math.sin(s.hdg), cp2 = Math.cos(s.show), sp2 = Math.sin(s.show), f2 = [sh2 * cp2, ch2 * cp2, sp2], r02 = [ch2, -sh2, 0], u02 = cross(r02, f2), cr2 = Math.cos(s.roll), sr2 = Math.sin(s.roll);

@@ -4,7 +4,7 @@ Input: an Overpass API export of buildings with a height or a count of floors (O
   way["building"]["height"](31.85,35.78,32.05,36.02); ... out tags geom;
 The ground under each one is read from the same terrain tiles the simulator draws, so the towers stand on its land.
 
-  python3 tools/make_towers.py amman.json [airport.json]
+  python3 tools/make_towers.py amman.json [airport.json [landmarks.json [roads.json]]]
 
 The optional second export holds the airport's own buildings (aeroway=terminal|hangar|tower, storage tanks), which
 rarely carry a height: each kind is given a plausible one.
@@ -61,5 +61,35 @@ for e, h in todo:
         base = min(ground(a, b) for a, b in p)
         out.append({'n': t.get('name:en') or t.get('name') or '', 'h': round(h, 1), 'e': round(base - 2, 1), 'p': p})
 out.sort(key=lambda b: -b['h'])
+
+# landmarks: a few named places given a height, a colour, and for some a dome or a flag. Outlines from a third export (historic=*, the mosque, the flagpole).
+MARKS = {'Ajlun Castle': {'h': 20, 'c': [0.66, 0.60, 0.46]}, 'Karak Castle': {'h': 17, 'c': [0.68, 0.61, 0.47]},
+         'Monastery (Ad Deir)': {'h': 46, 'c': [0.78, 0.50, 0.36], 'dome': [5, 0.8, 0.78, 0.50, 0.36]},
+         'King Abdullah I Mosque': {'h': 13, 'c': [0.86, 0.85, 0.80], 'dome': [17, 0.62, 0.22, 0.52, 0.74], 'towers': 2}}
+if len(sys.argv) > 3:
+    for e in json.load(open(sys.argv[3]))['elements']:
+        t = e.get('tags', {}); m = MARKS.get(t.get('name:en'))
+        if t.get('man_made') == 'flagpole' and e['type'] == 'node':
+            out.append({'n': 'flag', 'h': 126, 'e': round(ground(e['lat'], e['lon']), 1), 'p': [[round(e['lat'], 6), round(e['lon'], 6)]], 'flag': 1}); continue
+        if not m: continue
+        for ring in rings(e):
+            p = [[round(q['lat'], 6), round(q['lon'], 6)] for q in ring]
+            if len(p) > 1 and p[0] == p[-1]: p.pop()
+            if len(p) < 3: continue
+            b = {'n': t.get('name:en'), 'h': m['h'], 'e': round(min(ground(a, b2) for a, b2 in p) - 2, 1), 'p': p, 'c': m['c']}
+            if 'dome' in m: b['dome'] = m['dome']
+            if 'towers' in m: b['mins'] = m['towers']
+            out.append(b)
+# the main roads, as points a street lamp apart, for the lights of the city at night
+if len(sys.argv) > 4:
+    seen = set(); pts = []
+    for w in json.load(open(sys.argv[4]))['elements']:
+        g = w.get('geometry') or []
+        for a, b in zip(g, g[1:]):
+            d = math.hypot((b['lat'] - a['lat']) * 111200, (b['lon'] - a['lon']) * 94400); n = max(1, int(d / 75))
+            for k in range(n):
+                la, lo = a['lat'] + (b['lat'] - a['lat']) * k / n, a['lon'] + (b['lon'] - a['lon']) * k / n; key = (round(la * 2000), round(lo * 2000))
+                if key not in seen: seen.add(key); pts += [round(la * 1e5), round(lo * 1e5)]
+    json.dump({'src': 'OpenStreetMap contributors, ODbL', 'p': pts}, open('app/src/main/assets/fly/roads.json', 'w'), separators=(',', ':')); print(len(pts) // 2, 'road lamps')
 json.dump({'src': 'OpenStreetMap contributors, ODbL', 'b': out}, open('app/src/main/assets/fly/towers.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'buildings;', ', '.join('%s %d m' % (b['n'], b['h']) for b in out[:8]))

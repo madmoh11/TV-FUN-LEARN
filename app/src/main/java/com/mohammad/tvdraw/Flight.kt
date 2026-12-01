@@ -8,7 +8,7 @@ import org.json.JSONObject
 /** The flight simulator's link between the phone and the TV's 3D page: the latest stick and throttle, what the page reports back, and the map keys.
     The page itself (assets/fly) does all the flying; this only carries messages. */
 object Flight {
-    const val PLACES = 8
+    const val PLACES = 11
     const val MISSIONS = 6          // after the places in the same list: the licence, the tour, the Dead Sea run, the hard landing, the engine out
     @Volatile var pc = false; private set
     @Volatile var port = 0                       // the app's own web server, a second way to serve the page

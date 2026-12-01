@@ -22,7 +22,10 @@
     { ar: 'البحر الميت', en: 'The Dead Sea', lat: 31.5590, lon: 35.4732, elev: -430, hdg: 250 },
     { ar: 'مطار الملكة علياء: الهبوط', en: 'Queen Alia airport: landing', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, final: true },
     { ar: 'مطار ماركا: الإقلاع', en: 'Marka airport: take-off', lat: 31.9727, lon: 35.9916, elev: 779, hdg: 65, land: true, f: 1 },
-    { ar: 'مطار العقبة: الإقلاع', en: 'Aqaba airport: take-off', lat: 29.611, lon: 35.018, elev: 53, hdg: 19, land: true, f: 2 }];
+    { ar: 'مطار العقبة: الإقلاع', en: 'Aqaba airport: take-off', lat: 29.611, lon: 35.018, elev: 53, hdg: 19, land: true, f: 2 },
+    { ar: 'سارية العلم ورغدان', en: 'The great flagpole', lat: 31.9689, lon: 35.9356, elev: 856, hdg: 60 },
+    { ar: 'قلعة عجلون', en: 'Ajloun Castle', lat: 32.3253, lon: 35.7274, elev: 992, hdg: 330 },
+    { ar: 'البتراء: الدير', en: 'Petra: the Monastery', lat: 30.3382, lon: 35.4310, elev: 1064, hdg: 200 }];
   /* Queen Alia's northern runway, 08L/26R: both ends, from the OurAirports data (public domain). 3,660 m long and 61 m wide. */
   var FIELDS = [{ id: 'OJAI', ar: 'مطار الملكة علياء', en: 'Queen Alia', lat1: 31.7267, lon1: 35.9696, lat2: 31.7322, lon2: 36.0075, elev: 719, width: 61 },
     { id: 'OJAM', ar: 'مطار ماركا', en: 'Marka', lat1: 31.9663, lon1: 35.9760, lat2: 31.9791, lon2: 36.0072, elev: 779, width: 45 },          // Amman's city airport, runway 06/24, 3,275 m
@@ -65,6 +68,7 @@
     wind.e = at.e * k; wind.n = at.n * k; wind.spd = at.spd * k; wind.dir = at.dir;
     var low = F.clamp(1 - (s.alt - g) / 1200, 0, 1); wind.bump = s.onGround ? 0 : noise(now / 1000 * 2.3, 3) * Math.min(6, at.spd * 0.22 + gust * 0.5) * (0.35 + 0.65 * low);
     // how far one can see, and what the haze is made of
+    view.we = wind.e; view.wn = wind.n;
     var vis = w ? w.vis : 20000; view.fog = F.clamp(vis * 2.4, 5000, 60000); view.haze = !w ? 0 : w.kind === 'dust' ? 1 : w.kind === 'fog' ? 2 : w.kind === 'rain' ? 3 : 0;
     if (mis && mis.wind) { var mg = 1 + 0.35 * noise(now / 1000 * 0.5, 9), md = mis.wind[0] * D; wind.e = -Math.sin(md) * mis.wind[1] * mg; wind.n = -Math.cos(md) * mis.wind[1] * mg; wind.spd = mis.wind[1] * mg; wind.dir = mis.wind[0]; }
     if (mis && mis.fog) { view.fog = mis.fog; view.haze = 2; }
@@ -72,8 +76,15 @@
   /* ---- the captain's two announcements, each played once: before take-off, and as the plane settles onto the approach; the engines are turned down under it ---- */
   var clips = {}, said = {}, ann = null;
   var APCLIP = { OJAI: 'captain', OJAM: 'marka_approach', OJAQ: 'aqaba_approach' }, LANDCLIP = { OJAI: 'landed', OJAM: 'marka_landed', OJAQ: 'aqaba_landed' };
-  var AREAS = [{ clip: 'karak', lat: 31.1805, lon: 35.7048, r: 8000, elev: 950, high: true }, { clip: 'petra', lat: 30.3285, lon: 35.4444, r: 17000, elev: 1000, high: true }, { clip: 'wadirum', lat: 29.58, lon: 35.42, r: 22000, elev: 950, high: true }, { clip: 'redsea', lat: 29.5, lon: 34.97, r: 24000, elev: 0, high: true },
-    { clip: 'abdali', lat: 31.9634, lon: 35.9065, r: 1500, elev: 940 }, { clip: 'abdoun', lat: 31.9482, lon: 35.8825, r: 1300, elev: 880 }, { clip: 'downtown', lat: 31.9544, lon: 35.9349, r: 1700, elev: 850 }, { clip: 'deadsea', lat: 31.56, lon: 35.48, r: 13000, elev: -430 }];
+  var AREAS = [{ clip: 'karak', card: 'karak', ar: 'قلعة الكرك', en: 'Karak Castle', lat: 31.1805, lon: 35.7013, r: 8000, elev: 950, high: true }, { clip: 'petra', card: 'petra', ar: 'البتراء', en: 'Petra', lat: 30.3382, lon: 35.4310, r: 17000, elev: 1000, high: true },
+    { clip: 'wadirum', ar: 'وادي رم', en: 'Wadi Rum', lat: 29.58, lon: 35.42, r: 22000, elev: 950, high: true }, { clip: 'redsea', ar: 'البحر الأحمر', en: 'The Red Sea', lat: 29.5, lon: 34.97, r: 24000, elev: 0, high: true },
+    { clip: 'abdali', card: 'abdali', ar: 'العبدلي', en: 'Abdali', lat: 31.9634, lon: 35.9065, r: 1500, elev: 940 }, { clip: 'abdoun', ar: 'جسر عبدون', en: 'Abdoun Bridge', lat: 31.9482, lon: 35.8825, r: 1300, elev: 880 },
+    { clip: 'downtown', ar: 'وسط البلد', en: 'Downtown', lat: 31.9544, lon: 35.9349, r: 1700, elev: 850 }, { clip: 'deadsea', card: 'deadsea', ar: 'البحر الميت', en: 'The Dead Sea', lat: 31.56, lon: 35.48, r: 13000, elev: -430 },
+    { card: 'mosque', ar: 'مسجد الملك عبدالله الأول', en: 'King Abdullah I Mosque', lat: 31.9611, lon: 35.9130, r: 700, elev: 870 }, { card: 'flag', ar: 'سارية العلم', en: 'The great flagpole', lat: 31.9689, lon: 35.9356, r: 1500, elev: 856 },
+    { card: 'jgate', ar: 'بوابة الأردن', en: 'Jordan Gate', lat: 31.9623, lon: 35.8689, r: 1500, elev: 1000 }, { card: 'ajloun', ar: 'قلعة عجلون', en: 'Ajloun Castle', lat: 32.3253, lon: 35.7274, r: 5000, elev: 992, high: true }];
+  /* A landmark's card: its name, and a picture of it where the app carries one, shown for a few seconds as the plane arrives. */
+  var card = null, cardImgs = {};
+  function showCard(a) { card = { a: a, t: performance.now() }; if (a.card && cardImgs[a.card] === undefined) { var im = new Image(); cardImgs[a.card] = null; im.onload = function () { cardImgs[a.card] = im; }; im.onerror = function () { cardImgs[a.card] = false; }; im.src = 'cards/' + a.card + '.jpg'; } }
   /* Short recorded calls (a warning, "rotate"): each on its own player so it sounds over anything else, and no more often than its gap. */
   var warnAt = {};
   function warn(name, gap) { var t = performance.now(); if (warnAt[name] && t - warnAt[name] < gap) return; warnAt[name] = t; if (!sndOn) return;
@@ -149,6 +160,7 @@
       s.gear = s.gearWant = 1; s.flaps = s.flapPos = 2; s.thr = 0.19; s.pitch = -3 * D; }
     else { // arrive from a little way off, already flying toward the landmark
       var back = 2600, h = p.hdg * D; s = F.start(p.lat - back * Math.cos(h) / 6371000 / D, p.lon - back * Math.sin(h) / (6371000 * Math.cos(p.lat * D)) / D, base + 420, p.hdg, 135); }
+    AREAS.forEach(function (a) { a.shown = false; }); card = null;
     hasFlown = false; autoOn = false; smoke = null; anim.spoil = anim.rev = 0;
     lowK = p.land ? 1 : 0; groundH = base; groundAt = 0; aheadH = null; gpws = false; stepLeft = 0; called = 9999; camH = s.hdg; camP = 0; camR = 0; kthr = null; touchSeen = 0; touchUntil = 0; shake = 0; hush(); said = {}; if (B && B.moved) B.moved(p);
   }
@@ -250,8 +262,9 @@
     if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && (!mis || mis.i === 5) && calm(now)) { if (!said.apc) { said.apc = true; again(APCLIP[RW.id]); } }
     else if (said.apc && !s.onGround && (!ap || !ap.show) && !speaking()) said.apc = false;
     // over the old city, and over the Dead Sea: the captain points each out, once for each visit
-    if (ready && welcomed && !s.onGround && calm(now)) AREAS.forEach(function (a) { var d = Math.hypot((s.lat - a.lat * D) * 6371000, (s.lon - a.lon * D) * 6371000 * Math.cos(s.lat));
-      if (d < a.r && (a.high || s.alt - (groundH == null ? a.elev : groundH) < 3500) && calm(now)) { announce(a.clip); annEnd = now; } else if (said[a.clip] && d > a.r * 2.2) said[a.clip] = false; });
+    if (ready && !s.onGround) AREAS.forEach(function (a) { var d = Math.hypot((s.lat - a.lat * D) * 6371000, (s.lon - a.lon * D) * 6371000 * Math.cos(s.lat)), inside = d < a.r && (a.high || s.alt - (groundH == null ? a.elev : groundH) < 3500);
+      if (inside && !a.shown) { a.shown = true; showCard(a); } else if (a.shown && d > a.r * 2.2) a.shown = false;
+      if (!a.clip) return; if (inside && welcomed && calm(now)) { announce(a.clip); annEnd = now; } else if (said[a.clip] && d > a.r * 2.2) said[a.clip] = false; });
     // the rest of what the captain and the cockpit say, each at its moment
     var aglV = s.alt - (groundH == null ? RW.elev : groundH), quiet = calm(now);
     if (ready && !welcomed) { welcomed = true; if (!mis && !(ap && ap.show) && !speaking()) { announce('welcome'); annEnd = now; quiet = false; } }
@@ -363,7 +376,7 @@
   var voxOn = true, voxSaid = '', voxUntil = 0, voxAt = 0; try { voxOn = localStorage.flyVox !== '0'; } catch (e) {}
   var VOX = [[/عجل|دولاب|دواليب|wheel|gear/, function () { kgear = !(s.gearWant > 0.5); }], [/قلاب|فلاب|flap/, function () { kflap = (s.flaps + 1) % 3; }], [/فرامل|فرمل|بريك|brake/, function () { kbrake = !kbrake; }],
     [/قمر|كابينه|cockpit/, function () { camMode = 1; }], [/كامير|camera/, nextCam], [/خريط|خارط|map/, function () { mapMode = (mapMode + 1) % 3; }], [/توازن|استقام|عدل|level/, function () { klevel = true; }],
-    [/الاردن|مطارات|jordan/, function () { startMission(5); }], [/مارك|marka/, function () { go(6); }], [/العقب|aqaba/, function () { go(7); }], [/رخص|licen/, function () { startMission(0); }], [/جول|tour/, function () { startMission(1); }], [/طوار|emergency/, function () { startMission(4); }], [/هبوط صعب|hard landing/, function () { startMission(3); }], [/رحل|trip/, function () { startMission(2); }],
+    [/الاردن|مطارات|jordan/, function () { startMission(5); }], [/علم|ساري|flag/, function () { go(8); }], [/عجلون|ajloun/, function () { go(9); }], [/بترا|petra/, function () { go(10); }], [/مارك|marka/, function () { go(6); }], [/العقب|aqaba/, function () { go(7); }], [/رخص|licen/, function () { startMission(0); }], [/جول|tour/, function () { startMission(1); }], [/طوار|emergency/, function () { startMission(4); }], [/هبوط صعب|hard landing/, function () { startMission(3); }], [/رحل|trip/, function () { startMission(2); }],
     [/طيار ال|الالي|autopilot/, function () { autoSet(); }], [/نهار|daytime/, function () { setTime(1); }], [/ليل|night/, function () { setTime(2); }], [/اقلاع|take ?off/, function () { go(0); }], [/هبوط|نزول|landing/, function () { go(5); }], [/عبدلي|بوليفارد|abdali/, function () { go(1); }], [/عبدون|abdoun/, function () { go(2); }], [/قلع|وسط البلد|citadel|downtown/, function () { go(3); }], [/البحر|الميت|dead sea/, function () { go(4); }],
     [/اقصى|فل|كامل|full/, function () { engine(1); }], [/اقوى|زود|زيد|اسرع|سرع|faster|more/, function () { engine(0.2); }], [/اخف|خفف|ابطا|هدي|slower|less/, function () { engine(-0.2); }], [/وقف المحرك|طفي|idle/, function () { engine(-1); }]];
   window.flyEar = function (on) { if (on) { voxSaid = T.hear; voxUntil = performance.now() + 6000; ping(); } else if (voxSaid === T.hear) voxUntil = 0; };
@@ -524,6 +537,9 @@
     if (smoke && now - smoke.t < 2200 && B.project) { var sk = (now - smoke.t) / 2200, sp0 = B.project(smoke.lat, smoke.lon, smoke.alt + 1.5); if (sp0 && sp0[0] > 0 && sp0[0] < 1 && sp0[1] > 0 && sp0[1] < 1) for (var si = 0; si < 9; si++) {
         var sr = (10 + si * 5 + sk * 60) * u * smoke.k, sx = sp0[0] * W + ((si * 37) % 50 - 25) * u * (0.6 + sk * 2), sy = sp0[1] * H - sk * (22 + si * 7) * u, sg = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
         sg.addColorStop(0, 'rgba(225,225,222,' + (0.5 * (1 - sk)) + ')'); sg.addColorStop(1, 'rgba(200,200,198,0)'); g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.fill(); } }
+    if (card && now - card.t < 9000) { var ck = Math.min(1, (now - card.t) / 400, (9000 - (now - card.t)) / 600), im2 = card.a.card && cardImgs[card.a.card], cw = 230 * u, ch = im2 ? 144 * u : 0, cx2 = 190 * u, cy2 = H * 0.76 - ch - 42 * u;
+      g.globalAlpha = ck; g.fillStyle = 'rgba(8,16,36,.9)'; box(g, cx2 - 4 * u, cy2 - 4 * u, cw + 8 * u, ch + 42 * u, 12 * u); g.fill(); g.strokeStyle = gold; g.lineWidth = 2 * u; box(g, cx2 - 4 * u, cy2 - 4 * u, cw + 8 * u, ch + 42 * u, 12 * u); g.stroke();
+      if (im2) try { g.drawImage(im2, cx2, cy2, cw, ch); } catch (e) {} f(17, true); g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('📍 ' + (AR ? card.a.ar : card.a.en), cx2 + cw / 2, cy2 + ch + 18 * u); g.globalAlpha = 1; }
     if (autoOn) { f(14, true); g.textAlign = 'center'; var at2 = '🤖 ' + Math.round(autoAlt) + ' ' + T.m + (mis && mis.tgt ? '  →  🎯' : '  •  ' + ('00' + Math.round(((autoHdg / D) % 360 + 360) % 360) % 360).slice(-3) + '°'), aw = g.measureText(at2).width + 24 * u; g.fillStyle = 'rgba(20,70,40,.88)'; box(g, W / 2 - aw / 2, 118 * u - (ap && ap.show && !s.onGround ? 0 : 0), aw, 28 * u, 10 * u); g.fill(); g.fillStyle = '#b8ffd0'; g.fillText(at2, W / 2, 133 * u); }
     missionHud(g, W, H, u, gold, glass, now);
     if (voxSaid && now < voxUntil) { f(15, true); g.textAlign = 'center'; var vw = g.measureText('🎤 ' + voxSaid).width + 24 * u; g.fillStyle = 'rgba(8,16,36,.8)'; box(g, W / 2 - vw / 2, H * 0.2, vw, 30 * u, 10 * u); g.fill(); g.fillStyle = '#9fe0ff'; g.fillText('🎤 ' + voxSaid, W / 2, H * 0.2 + 16 * u); }
