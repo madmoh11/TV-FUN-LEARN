@@ -32,7 +32,7 @@ class FlightTest {
         val cam = Flight.poll().split(",")[13]; cmd("fl cam"); assertNotEquals("the camera button asks for the next camera", cam, Flight.poll().split(",")[13])
         val map = Flight.poll().split(",")[14]; cmd("fl map"); assertNotEquals("the map button asks for the next map size", map, Flight.poll().split(",")[14])
         val auto = Flight.poll().split(",")[15]; cmd("fl auto"); assertNotEquals("the autopilot button switches it", auto, Flight.poll().split(",")[15])
-        val before = Flight.poll().split(","); cmd("fl craft"); cmd("fl roll"); cmd("fl loop"); val after = Flight.poll().split(","); for (k in 16..18) assertNotEquals("the aircraft, roll and loop buttons each count", before[k], after[k])
+        val before = Flight.poll().split(","); cmd("fl craft"); cmd("fl roll"); cmd("fl loop"); cmd("fl replay"); val after = Flight.poll().split(","); for (k in 16..19) assertNotEquals("the aircraft, roll and loop buttons each count", before[k], after[k])
         cmd("fl snd 0"); assertEquals("0", Flight.poll().split(",")[12]); assertTrue(Flight.status(c).contains("snd=0")); cmd("fl snd 1"); assertEquals("1", Flight.poll().split(",")[12])
         org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(Flight.STALE_MS + 50))
         assertEquals("a silent phone is no longer holding the stick", "0", Flight.poll().split(",")[8])

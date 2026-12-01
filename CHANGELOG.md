@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.71
+
+Flight simulator: watch it again, and sunlight on the water.
+
+- **Replay**: the last twenty-five seconds are kept and can be watched again, filmed from beside the flight path with a
+  long lens, from a new place every six seconds. After a crash the flight that ended in it can still be replayed.
+  From the list, the phone's 🎬 button, or by voice. The flight carries on from where it was when the replay ends.
+- **Sun glint on water** (light engine): the Dead Sea and the Gulf of Aqaba glitter along the path toward the sun,
+  golden near sunset, dimmed by cloud and haze, and dark at night.
+
 ## 3.70
 
 Flight simulator: a second aircraft, aerobatics and a landing to study.
