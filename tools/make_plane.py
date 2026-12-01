@@ -12,7 +12,7 @@ MATS = {  # name: (colour, metallic, roughness)
     "body": ([0.17, 0.18, 0.21, 1], 0.0, 0.6), "belly": ([0.60, 0.62, 0.65, 1], 0.05, 0.6), "gold": ([0.80, 0.60, 0.18, 1], 0.25, 0.5),
     "red": ([0.72, 0.06, 0.09, 1], 0.0, 0.6), "wing": ([0.66, 0.68, 0.71, 1], 0.1, 0.55), "steel": ([0.78, 0.80, 0.83, 1], 0.5, 0.35),
     "dark": ([0.03, 0.04, 0.06, 1], 0.3, 0.2), "glass": ([0.05, 0.09, 0.14, 1], 0.6, 0.1), "tyre": ([0.05, 0.05, 0.06, 1], 0.0, 0.9),
-    "white": ([0.92, 0.93, 0.95, 1], 0.1, 0.5), "navred": ([1.0, 0.1, 0.1, 1], 0.0, 0.6), "navgreen": ([0.1, 0.9, 0.25, 1], 0.0, 0.6)}
+    "white": ([0.92, 0.93, 0.95, 1], 0.1, 0.5), "panel": ([0.56, 0.58, 0.62, 1], 0.1, 0.55), "blade": ([0.50, 0.52, 0.56, 1], 0.4, 0.4), "navred": ([1.0, 0.1, 0.1, 1], 0.0, 0.6), "navgreen": ([0.1, 0.9, 0.25, 1], 0.0, 0.6)}
 soup = {}          # (part, material) -> (positions, normals), three vertices to a triangle
 part = "airliner"  # the part being built: the wheels are their own part so the simulator can fold them away
 
@@ -190,12 +190,74 @@ loft([fin_sec(h, z, c) for h, z, c in FIN], fin_paint, cap_end=True)
 # ---------------- the wheels: a nose leg and two main legs, their tyres resting 3.9 m under the middle of the body ----------------
 part = "gear"
 tube("steel", (0.0, -1.6, 13.4), (0.0, -3.45, 13.4), 0.12)
-for sx in (0.3, -0.3): tube("tyre", (sx - 0.12, -3.45, 13.4), (sx + 0.12, -3.45, 13.4), 0.45, 18)
 tube("steel", (-0.32, -3.45, 13.4), (0.32, -3.45, 13.4), 0.08, 8)
 for sx in (2.9, -2.9):
     tube("steel", (sx * 0.9, -1.2, -1.5), (sx, -3.28, -1.6), 0.18)
     tube("steel", (sx - 0.5, -3.28, -1.6), (sx + 0.5, -3.28, -1.6), 0.1, 8)
-    for wx in (0.36, -0.36): tube("tyre", (sx + wx - 0.17, -3.28, -1.6), (sx + wx + 0.17, -3.28, -1.6), 0.62, 18)
+
+# ---------------- the parts that move. Each is its own node with a hinge: a point p and an axis a to turn about, and for some a slide s.
+# Hinges along the wings and tailplane all point toward -X, so a positive turn drops the trailing edge on both sides. ----------------
+PIV = {}
+def wheel(name, xs, y, z, r, half):
+    global part; part = name; PIV[name] = {"p": [0, y, z], "a": [1, 0, 0]}
+    for x in xs:
+        tube("tyre", (x - half, y, z), (x + half, y, z), r, 18)
+        for dy, dz in ((r * 0.5, 0), (-r * 0.5, 0), (0, r * 0.5), (0, -r * 0.5)):          # four pale bolts on each side, so the turning shows
+            tube("white", (x - half - 0.015, y + dy, z + dz), (x + half + 0.015, y + dy, z + dz), r * 0.11, 6)
+wheel("wheelN", (0.3, -0.3), -3.45, 13.4, 0.45, 0.12)
+wheel("wheelL", (2.9 + 0.36, 2.9 - 0.36), -3.28, -1.6, 0.62, 0.17)
+wheel("wheelR", (-2.9 + 0.36, -2.9 - 0.36), -3.28, -1.6, 0.62, 0.17)
+
+WST = [(1.2, 4.6, -1.05, 7.4, 0.13, 0.03), (2.0, 4.2, -1.0, 6.9, 0.13, 0.03), (6.3, 1.9, -0.62, 3.95, 0.115, 0.01), (11.5, -0.95, -0.15, 2.7, 0.105, -0.01), (16.6, -3.75, 0.32, 1.55, 0.10, -0.03)]
+HST = [(0.5, -13.9, 1.05, 3.9, 0.10, 0.0), (3.2, -15.6, 1.3, 2.5, 0.09, 0.0), (6.2, -17.5, 1.58, 1.25, 0.09, 0.0)]
+def at(st, x):
+    for a, b in zip(st, st[1:]):
+        if x <= b[0] or b is st[-1]:
+            t = (x - a[0]) / (b[0] - a[0]); return [a[i] + (b[i] - a[i]) * t for i in range(1, 6)]
+def half_thick(f, thick): return 5 * thick * (0.2969 * math.sqrt(f) - 0.1260 * f - 0.3516 * f ** 2 + 0.2843 * f ** 3 - 0.1036 * f ** 4)
+def panel(name, st, s, x0, x1, f0, f1, mat="panel", plate=False, slide=None):
+    """A control surface: the wing's own shape from chord fraction f0 to f1 between two distances out, a finger proud of the skin."""
+    global part; part = name; ends = []
+    for x in (x0, x1):
+        lz, y, c, th, tw = at(st, x); e = 0.022 / c; ct, sn = math.cos(tw), math.sin(tw)
+        def pt(f, v): return (s * x, y + (v * ct - f * sn) * c, lz - (f * ct + v * sn) * c)          # a point of the section, as the wing itself places it
+        def top(f): return half_thick(min(f, 0.995), th) + 0.02 * math.sin(math.pi * f)
+        def bot(f): return -half_thick(min(f, 0.995), th) * 0.75 + 0.02 * math.sin(math.pi * f)
+        if plate: ends.append([pt(f0, top(f0) + e), pt(f0, top(f0) + e - 0.035 / c), pt(f1, top(f1) + e - 0.035 / c), pt(f1, top(f1) + e)])
+        else: ends.append([pt(f0, top(f0) + e), pt(f0, bot(f0) - e), pt(f1 + 0.03 / c, -0.012 / c), pt(f1 + 0.03 / c, 0.012 / c)])
+    loft(ends, mat, flip=s < 0, cap_start=True, cap_end=True)
+    h0 = ((ends[0][0][i] + ends[0][1][i]) / 2 for i in range(3)); h0 = tuple(h0); h1 = tuple((ends[1][0][i] + ends[1][1][i]) / 2 for i in range(3))
+    ax = unit(sub(h1, h0)); ax = mul(ax, -1) if ax[0] > 0 else ax
+    PIV[name] = {"p": [round(v, 4) for v in h0], "a": [round(v, 5) for v in ax]}
+    if slide: PIV[name]["s"] = slide
+for s_, tag in ((1, "L"), (-1, "R")):
+    panel("flap" + tag + "i", WST, s_, 2.25, 6.15, 0.74, 1.0, slide=[0, -0.28, -1.15])
+    panel("flap" + tag + "o", WST, s_, 6.45, 11.3, 0.74, 1.0, slide=[0, -0.2, -0.75])
+    panel("ail" + tag, WST, s_, 11.7, 16.3, 0.74, 1.0)
+    panel("sp" + tag, WST, s_, 6.7, 11.0, 0.56, 0.72, plate=True)
+    panel("elev" + tag, HST, s_, 0.75, 6.0, 0.66, 1.0, mat="body")
+# the rudder: the back third of the fin
+part = "rud"; rsec = []
+for h, lz, c in [(1.5, -10.79, 6.66), (4.4, -13.9, 4.75), (7.3, -17.0, 2.92)]:
+    zh, zt = lz - 0.68 * c, lz - 1.0 * c - 0.03; w = half_thick(0.68, 0.1) * c + 0.022
+    rsec.append([(w, h, zh), (-w, h, zh), (-0.012, h, zt), (0.012, h, zt)])
+loft(rsec, lambda i, j, c: "gold" if 5.15 <= c[1] < 5.6 else "red" if 5.6 <= c[1] < 6.05 else "body", cap_start=True, cap_end=True)
+r0 = (0, 1.5, -10.79 - 0.68 * 6.66); r1 = (0, 7.3, -17.0 - 0.68 * 2.92)
+PIV["rud"] = {"p": [round(v, 4) for v in r0], "a": [round(v, 5) for v in unit(sub(r1, r0))]}
+# the fans, and the sleeve of each engine's cowl that slides back to throw the thrust forward after landing
+for s_, tag in ((1, "L"), (-1, "R")):
+    ex, ey = s_ * 5.75, -2.35
+    part = "fan" + tag; PIV[part] = {"p": [ex, ey, 5.21], "a": [0, 0, 1]}
+    for k in range(18):
+        a0 = 2 * math.pi * k / 18; pts = []
+        for r, da, dz in ((0.30, -0.10, 0.02), (0.30, 0.10, -0.02), (0.90, 0.115, -0.05), (0.90, -0.02, 0.05)):
+            pts.append((ex + r * math.cos(a0 + da), ey + r * math.sin(a0 + da), 5.215 + dz))
+        tri("blade", pts[0], pts[1], pts[2]); tri("blade", pts[0], pts[2], pts[3])
+    part = "airliner"
+    loft([ring(z, r, r, ey + 0.03, 24, ex) for z, r in [(3.22, 1.183), (2.55, 1.102)]][::-1], "dark")          # what the open sleeve uncovers
+    part = "rev" + tag; PIV[part] = {"p": [0, 0, 0], "a": [1, 0, 0], "s": [0, 0, -0.62]}
+    loft([ring(z, r, r, ey + 0.04, 24, ex) for z, r in [(3.26, 1.205), (2.0, 1.052), (1.36, 0.892)]][::-1], "body")
+part = "airliner"
 
 # ---------------- write the file ----------------
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; out = args[0] if args else "app/src/main/assets/fly/plane.glb"
@@ -213,7 +275,7 @@ for (pt, name), (pos, nor) in soup.items():
         accs.append(acc); ids.append(len(accs) - 1)
     parts.setdefault(pt, []).append({"attributes": {"POSITION": ids[0], "NORMAL": ids[1]}, "material": mat_id[name]})
 names = list(parts)
-gltf = {"asset": {"version": "2.0", "generator": "Lamma tools/make_plane.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(names)))}], "nodes": [{"mesh": i, "name": n} for i, n in enumerate(names)],
+gltf = {"asset": {"version": "2.0", "generator": "Lamma tools/make_plane.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(names)))}], "nodes": [dict({"mesh": i, "name": n}, **({"extras": PIV[n]} if n in PIV else {})) for i, n in enumerate(names)],
         "meshes": [{"name": n, "primitives": parts[n]} for n in names], "materials": materials, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(buf)}]}
 js = json.dumps(gltf, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); buf += b"\0" * (-len(buf) % 4)
 with open(out, "wb") as f:

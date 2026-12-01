@@ -137,7 +137,7 @@
     json.nodes.forEach(function (node) { json.meshes[node.mesh].primitives.forEach(function (pr) { var pos = acc(pr.attributes.POSITION), nor = acc(pr.attributes.NORMAL), n = pos.length / 3, v = new Float32Array(n * 6);
       for (var i = 0; i < n; i++) { v[i * 6] = pos[i * 3]; v[i * 6 + 1] = pos[i * 3 + 1]; v[i * 6 + 2] = pos[i * 3 + 2]; v[i * 6 + 3] = nor[i * 3]; v[i * 6 + 4] = nor[i * 3 + 1]; v[i * 6 + 5] = nor[i * 3 + 2]; }
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); var m = json.materials[pr.material];
-      parts.push({ b: b, n: n, col: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), gear: node.name === 'gear', two: !!m.doubleSided }); }); });
+      parts.push({ b: b, n: n, col: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), gear: node.name === 'gear' || node.name.indexOf('wheel') === 0, name: node.name, two: !!m.doubleSided }); }); });
   }).catch(function (e) { S.error('plane: ' + e.message); });
 
   /* ---- Queen Alia's two runways, drawn rather than photographed: a surface with every painted mark as sharp geometry
@@ -350,7 +350,8 @@
       var rw = [r0[0] * cr - u0[0] * sr, r0[1] * cr - u0[1] * sr, r0[2] * cr - u0[2] * sr], uw = [u0[0] * cr + r0[0] * sr, u0[1] * cr + r0[1] * sr, u0[2] * cr + r0[2] * sr];
       var m = new Float32Array([-rw[0], -rw[1], -rw[2], 0, uw[0], uw[1], uw[2], 0, f[0], f[1], f[2], 0, 0, 0, 0, 1]);          // the model's +X is its left wing, +Y up, +Z the nose
       gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, vp); gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
-      for (i = 0; i < parts.length; i++) { var p = parts[i]; if (p.gear) { if (s.gear < 0.03) continue; var lift = (1 - s.gear) * 2.3, mg = new Float32Array(m); mg[12] = uw[0] * lift; mg[13] = uw[1] * lift; mg[14] = uw[2] * lift; gl.uniformMatrix4fv(pPlane.uM, false, mg); } else gl.uniformMatrix4fv(pPlane.uM, false, m);
+      for (i = 0; i < parts.length; i++) { var p = parts[i]; var base = m; if (p.gear) { if (s.gear < 0.03) continue; var lift = (1 - s.gear) * 2.3; base = new Float32Array(m); base[12] = uw[0] * lift; base[13] = uw[1] * lift; base[14] = uw[2] * lift; }
+        var loc = S.partM(p.name); gl.uniformMatrix4fv(pPlane.uM, false, loc ? mul(base, loc) : base);          // a part that moves is turned about its own hinge first
         gl.uniform3f(pPlane.uCol, p.col[0] * (DIM[0] + 0.16 * NIGHT), p.col[1] * (DIM[1] + 0.16 * NIGHT), p.col[2] * (DIM[2] + 0.12 * NIGHT)); gl.bindBuffer(gl.ARRAY_BUFFER, p.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
       gl.disableVertexAttribArray(pPlane.aNor);
       // the plane's own lights once the day fades: red on the left wing tip and green on the right, white at the tail, a red flash on top,

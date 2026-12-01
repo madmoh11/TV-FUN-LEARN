@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.66
+
+Flight simulator: the plane comes alive.
+
+- **Its parts move.** The flaps slide back and down in two steps, the ailerons answer the stick left and right, the
+  elevators and the rudder answer too, the engines' fans turn with the power, and the wheels turn on the runway.
+- **After a landing** the spoilers rise from the top of the wings and the engines' cowl sleeves slide back to
+  reverse the thrust, then close again as the plane slows.
+- **Tyre smoke** where the wheels meet the runway.
+- **An autopilot.** It holds the height and heading it is switched on at, or flies toward a mission's target and
+  lets go 24 km from the airport; the engine stays the pilot's. A robot button on the phone, the A key, the remote's
+  list, or say "autopilot". A firm hand on the stick switches it off.
+
 ## 3.65
 
 Flight simulator: twelve more recorded voices, for the rest of Jordan.

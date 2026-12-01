@@ -81,7 +81,7 @@
   /* ---- the plane ---- */
   var FF = C.Transforms.localFrameToFixedFrameGenerator('north', 'west');      // heading 0 is north and grows clockwise, like a compass
   var plane = null, hpr = new C.HeadingPitchRoll(), pos = new C.Cartesian3(), carto = new C.Cartographic(), mm = new C.Matrix4(), enu = new C.Matrix4();
-  var coarseAt = 0, guides = [], gearNode = null, gearM = new C.Matrix4();
+  var moving = {}; var coarseAt = 0, guides = [], gearNode = null, gearM = new C.Matrix4();
   var B = { name: 'full', flat: false, mode: '', note: '', slowHud: compat,
     ready: function () { return stage !== 'start' && (tileset ? tileset.tilesLoaded : globe.tilesLoaded); },
     ground: function (lat, lon) { carto.longitude = lon; carto.latitude = lat; carto.height = 0;
@@ -105,7 +105,9 @@
     hpr.heading = s.hdg; hpr.pitch = s.show; hpr.roll = s.roll;
     if (plane) { C.Transforms.headingPitchRollToFixedFrame(pos, hpr, C.Ellipsoid.WGS84, FF, mm); plane.modelMatrix = mm;
       if (!gearNode && plane.ready) try { gearNode = plane.getNode('gear'); } catch (e) {}
-      if (gearNode) { gearNode.show = s.gear > 0.03; gearNode.matrix = C.Matrix4.fromTranslation(new C.Cartesian3(0, (1 - s.gear) * 2.3, 0), gearM); } }      // the wheels fold up into the body
+      if (gearNode) { gearNode.show = s.gear > 0.03; gearNode.matrix = C.Matrix4.fromTranslation(new C.Cartesian3(0, (1 - s.gear) * 2.3, 0), gearM); }
+      if (plane.ready) for (var pn in S.parts()) try { var nd = moving[pn] || (moving[pn] = plane.getNode(pn)), lm = S.partM(pn); if (!nd || !lm) continue;          // the parts that move, each about its own hinge
+        var wheelPart = pn.indexOf('wheel') === 0; if (wheelPart) { nd.show = s.gear > 0.03; lm[13] += (1 - s.gear) * 2.3; } nd.matrix = C.Matrix4.fromColumnMajorArray(lm, new C.Matrix4()); } catch (e) { moving[pn] = null; } }      // the wheels fold up into the body
     C.Transforms.eastNorthUpToFixedFrame(pos, C.Ellipsoid.WGS84, enu);
     // the camera, wherever the simulator has put it, measured east, north and up from the plane
     cam.lookAtTransform(enu, new C.Cartesian3(v.eye[0], v.eye[1], v.eye[2] || 0.01)); cam.position = new C.Cartesian3(v.eye[0], v.eye[1], v.eye[2]);
