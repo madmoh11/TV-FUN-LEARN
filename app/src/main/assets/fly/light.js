@@ -29,7 +29,7 @@
   }
   var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
   var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null, flags = [], flagBuf = null, winLights = [], roadPts = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
+  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null, flags = [], flagBuf = null, winLights = [], roadPts = null; var sunBuf = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
@@ -316,6 +316,13 @@
     gl.disable(gl.DEPTH_TEST); gl.useProgram(pSky.p); gl.uniformMatrix4fv(pSky.uVP, false, mul(perspective(fovy, aspect, 0.1, 10), rot)); gl.uniform3f(pSky.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pSky.uMix, F.clamp((60000 - fogDist) / 60000, 0, 0.88));
     gl.bindBuffer(gl.ARRAY_BUFFER, sky.b); gl.enableVertexAttribArray(pSky.aPos); gl.enableVertexAttribArray(pSky.aCol); gl.vertexAttribPointer(pSky.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pSky.aCol, 3, gl.FLOAT, false, 24, 12);
     gl.drawArrays(gl.TRIANGLES, 0, sky.n); gl.disableVertexAttribArray(pSky.aCol);
+    // the sun, where it really stands over Amman at this hour: a bright disc in its glow, dimmed by cloud and haze, reddened near the horizon
+    if (v.sun != null && v.sun > -1.5) { var se = v.sun * D, sa = (v.sunAz == null ? 180 : v.sunAz) * D, low = F.clamp(1 - v.sun / 14, 0, 1), dim = F.clamp(1 - (v.cover || 0) / 100 * 0.9, 0.08, 1) * F.clamp(fogDist / 30000, 0.25, 1);
+      var sv = [Math.cos(se) * Math.sin(sa) * 5, Math.cos(se) * Math.cos(sa) * 5, Math.sin(se) * 5, 1, 1 - 0.35 * low, 1 - 0.7 * low]; if (!sunBuf) sunBuf = gl.createBuffer();
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDot.p); gl.uniformMatrix4fv(pDot.uVP, false, mul(perspective(fovy, aspect, 0.1, 10), rot)); gl.uniform3f(pDot.uOff, 0, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sunBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sv), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(pDot.aPos); gl.enableVertexAttribArray(pDot.aCol); gl.vertexAttribPointer(pDot.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pDot.aCol, 3, gl.FLOAT, false, 24, 12);
+      gl.uniform1f(pDot.uBig, 400); gl.uniform1f(pDot.uSize, 1900 * H / 720); gl.uniform1f(pDot.uGain, 0.22 * dim); gl.drawArrays(gl.POINTS, 0, 1); gl.uniform1f(pDot.uSize, 420 * H / 720); gl.uniform1f(pDot.uGain, dim); gl.drawArrays(gl.POINTS, 0, 1);
+      gl.uniform1f(pDot.uBig, 0); gl.disableVertexAttribArray(pDot.aCol); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
     // the land: coarse and far first, then each finer size over it, each with its own depth range
     gl.enable(gl.DEPTH_TEST); gl.useProgram(pLand.p); gl.uniform3f(pLand.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pLand.uFog, 1 / fogDist); gl.uniform1i(pLand.uTex, 0); gl.activeTexture(gl.TEXTURE0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index.b); gl.enableVertexAttribArray(pLand.aPos); gl.enableVertexAttribArray(pLand.aUv); drawn = 0;

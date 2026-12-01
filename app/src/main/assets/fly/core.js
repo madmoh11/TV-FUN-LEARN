@@ -34,7 +34,7 @@
     if (inp.flaps != null) s.flaps = clamp(Math.round(inp.flaps), 0, 2);
     s.flapPos += clamp(s.flaps - s.flapPos, -dt / 2.5, dt / 2.5);
     s.brake = !!inp.brake;
-    s.vstall = VSTALL - s.flapPos * 8;          // flaps let the wing carry the plane more slowly
+    s.vstall = VSTALL - s.flapPos * 8 + clamp(inp.ice || 0, 0, 1) * 14;          // flaps let the wing carry the plane more slowly; ice on it spoils its shape and it stalls sooner
     s.over = !s.onGround && ((s.flapPos > 0.2 && s.v > VFLAP) || (s.gear > 0.2 && s.v > VGEAR));          // too fast for what is hanging in the wind
 
     var lift = clamp((s.v / s.vstall) * (s.v / s.vstall), 0, 1);      // how much of its weight the wing carries
@@ -60,14 +60,14 @@
     // about 2.2 m/s² on the take-off run (some 30 seconds and over a kilometre to flying speed), a little more once the wheels are up
     var pull = (s.thr * VMAX - s.v) * 0.26, acc;
     if (s.onGround) { acc = clamp(pull, -0.5, 2.2 * s.thr) - s.v * 0.004 * s.flapPos;
-      if (s.thr < 0.06) acc -= 1.1; if (s.brake) acc -= 2.3; if (s.belly) acc -= 5; }          // idle with the spoilers up, the wheel brakes, or the belly on the runway
+      if (s.thr < 0.06) acc -= 1.1; if (s.brake) acc -= inp.wet ? (s.v > 62 ? 0.5 : 1.3) : 2.3; if (s.belly) acc -= 5; }          // on a wet runway the tyres grip about half as well, and above about 225 km/h they ride up on the water and hardly grip at all          // idle with the spoilers up, the wheel brakes, or the belly on the runway
     else { acc = clamp(pull, -1.5, 1 + 3 * s.thr) - G * Math.sin(s.pitch) * 0.55;          // climbing costs speed and diving gives it back
       acc -= s.v * (0.006 * s.gear + 0.007 * s.flapPos + (s.brake ? 0.02 : 0)) * (s.over ? 1.8 : 1); }      // wheels, flaps and air brakes all hold it back
     s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);
 
     var vh = Math.sqrt(Math.max(0, s.v * s.v - s.vs * s.vs));
     // the plane moves through the air, and the air moves over the land: in flight the wind carries it along; on the ground the tyres hold it
-    var we = 0, wn = 0; if (inp.wind && !s.onGround) { we = inp.wind.e || 0; wn = inp.wind.n || 0; if (inp.wind.bump) s.vs += inp.wind.bump * dt; }
+    var we = 0, wn = 0; if (inp.wind && !s.onGround) { we = inp.wind.e || 0; wn = inp.wind.n || 0; if (inp.wind.bump) s.vs += inp.wind.bump * dt; if (inp.wind.roll) s.roll += inp.wind.roll * dt; }
     var ge = vh * Math.sin(s.hdg) + we, gn = vh * Math.cos(s.hdg) + wn;
     s.gs = Math.sqrt(ge * ge + gn * gn); s.track = wrap(Math.atan2(ge, gn));          // speed and direction over the land
     s.lat += gn * dt / R;

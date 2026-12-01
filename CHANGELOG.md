@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.69
+
+Flight simulator: the air itself. The science behind each is written up in `docs/flight-science-ar.md`.
+
+- **Rough air by its causes**: wind tumbling over the ground, warm air rising off sun-heated land, the churning inside
+  cloud (worst in a storm) and the shear between winds high up. It lifts, drops and now rolls the plane, and is named
+  on the screen as light, moderate or rough.
+- **Weather to choose**: the real report, clear, heavy cloud, rain, fog, dust or a thunderstorm, from the list or by voice.
+- **Rain and cloud**: rain streaks past faster the faster the plane flies; inside a cloud layer there is nothing to see;
+  lightning and thunder in a storm. **A wet runway** halves the brakes' grip and, above about 225 km/h, lets the tyres
+  ride up on the water. **Ice** gathers on the wings in cloud or rain between 0 and -20 degrees and raises the stall speed.
+- **The sun** stands where it really is over Amman, reddens near the horizon and dims behind cloud and haze.
+- **Birds**: flocks low over the land by day; flying through one costs engine power for a while.
+- **Other aircraft too near** bring a call of "traffic", and "climb" or "descend" when one is very near and level.
+- **The radio**: the tower clears the plane to take off and to land with the real wind and runway, hands it to approach,
+  reads the weather, and welcomes it after landing.
+- **An eighth mission, "Against the clock"**: off Marka's runway and down on Queen Alia's, with the record kept.
+- Landmarks without a recorded commentary now have a name ready for one.
+
 ## 3.68
 
 Flight simulator: more of Jordan's landmarks, and a mission to see them.

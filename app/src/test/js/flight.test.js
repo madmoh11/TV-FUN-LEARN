@@ -85,6 +85,10 @@ const hit = (o, onRw) => F.wreck(Object.assign({ touchVs: -1.5, touchRoll: 0, to
 assert(hit({}) === '' && hit({ touchVs: -4 }) === '', 'a normal and a firm landing are survived');
 assert(hit({ touchVs: -7 }) === 'sink' && hit({ touchRoll: 14 * F.D }) === 'wing' && hit({ touchPitch: -7 * F.D }) === 'nose' && hit({ touchV: 130 }) === 'fast', 'too hard, a wing low, nose first or far too fast each wreck it');
 assert(hit({ belly: true }) === 'belly' && hit({}, false) === 'rough' && hit({ touchV: 30 }, false) === '', 'so do wheels up at speed and rough ground at speed, but not a slow roll onto the grass');
+// a wet runway, and ice
+const stopWet = wet => { const q = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); q.onGround = true; q.v = 70; let t = 0; while (q.v > 1 && t < 200) { F.step(q, { x: 0, y: 0, thr: 0, brake: true, wet }, 0.02, 730); t += 0.02; } return t; };
+assert(stopWet(true) > stopWet(false) * 1.4, 'on a wet runway the brakes take much longer: ' + stopWet(true) + ' ' + stopWet(false));
+s = run(F.start(31.95, 35.9, 2000, 0, 68), { x: 0, y: 0.1, thr: 68 / F.VMAX, ice: 1 }, 2, 900); assert(s.stall && s.vstall > F.VSTALL + 10, 'ice on the wing raises the speed it stalls at: ' + s.vstall);
 // many small steps or a few large ones end in the same place
 const a1 = F.start(31.95, 35.9, 2000, 40, 150), a2 = F.start(31.95, 35.9, 2000, 40, 150);
 for (let i = 0; i < 1200; i++) F.step(a1, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);

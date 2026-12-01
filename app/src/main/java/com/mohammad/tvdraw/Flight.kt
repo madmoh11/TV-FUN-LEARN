@@ -9,7 +9,7 @@ import org.json.JSONObject
     The page itself (assets/fly) does all the flying; this only carries messages. */
 object Flight {
     const val PLACES = 15
-    const val MISSIONS = 7          // after the places in the same list: the licence, the tour, the Dead Sea run, the hard landing, the engine out
+    const val MISSIONS = 8          // after the places in the same list: the licence, the tour, the Dead Sea run, the hard landing, the engine out
     @Volatile var pc = false; private set
     @Volatile var port = 0                       // the app's own web server, a second way to serve the page
     @Volatile private var sound = true
