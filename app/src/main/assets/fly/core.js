@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var G = 9.81, R = 6371000, D = Math.PI / 180;
-  var VMAX = 400, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
+  var VJET = 530, VMAX = 400, VSTALL = 62, GEAR = 3.9, BELLY = 3.4, CEIL = 12000, VFLAP = 92, VGEAR = 139;          // flaps to 330 km/h, wheels to 500
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function wrap(a) { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; }
   /** The shortest way round from angle a to angle b. */
@@ -34,46 +34,57 @@
     if (inp.flaps != null) s.flaps = clamp(Math.round(inp.flaps), 0, 2);
     s.flapPos += clamp(s.flaps - s.flapPos, -dt / 2.5, dt / 2.5);
     s.brake = !!inp.brake;
-    s.vstall = VSTALL - s.flapPos * 8 + clamp(inp.ice || 0, 0, 1) * 14;          // flaps let the wing carry the plane more slowly; ice on it spoils its shape and it stalls sooner
+    var jet = !!inp.fighter, vmax = jet ? VJET : VMAX;          // the fast jet: lighter, far more thrust for its weight, quick on the stick
+    s.vstall = (jet ? 58 : VSTALL) - s.flapPos * 8 + clamp(inp.ice || 0, 0, 1) * 14;          // flaps let the wing carry the plane more slowly; ice on it spoils its shape and it stalls sooner
     s.over = !s.onGround && ((s.flapPos > 0.2 && s.v > VFLAP) || (s.gear > 0.2 && s.v > VGEAR));          // too fast for what is hanging in the wind
 
     var lift = clamp((s.v / s.vstall) * (s.v / s.vstall), 0, 1);      // how much of its weight the wing carries
     s.stall = !s.onGround && lift < 0.98;
 
     // the stick asks for an attitude; the plane rolls and pitches toward it at a limited rate
-    var wantRoll = auto ? 0 : s.ix * 58 * D, wantPitch = auto ? 2 * D : s.iy * 26 * D;
+    var wantRoll = auto ? 0 : s.ix * (jet ? 80 : 58) * D, wantPitch = auto ? 2 * D : s.iy * (jet ? 50 : 26) * D;
     s.vr = s.vstall * 1.2;          // the speed to lift the nose at: a fifth above the stall, as airliners are flown
     if (s.onGround) { wantRoll = 0; wantPitch = s.v >= s.vr ? clamp(wantPitch, 0, 14 * D) : 0; }
     if (s.stall) wantPitch = Math.min(wantPitch, -6 * D - (1 - lift) * 14 * D);          // the nose drops when the wing gives up
-    s.roll += clamp((wantRoll - s.roll) * 2.4, -55 * D, 55 * D) * dt;
-    s.pitch += clamp((wantPitch - s.pitch) * 1.9, -22 * D, 22 * D) * dt;
+    var man = s.man; if (man && (s.onGround || !jet)) man = s.man = null;
+    if (man) { // a set-piece of aerobatics, flown through from start to finish: a full roll about the nose, or a loop up and over
+      man.t += dt; var mk = Math.min(1, man.t / man.dur), ease = mk * mk * (3 - 2 * mk);
+      if (man.k === 'roll') { s.roll = man.dir * 2 * Math.PI * ease; s.pitch += (3 * D - s.pitch) * Math.min(1, dt * 3); }
+      else { s.pitch = 2 * Math.PI * mk; s.roll += (0 - s.roll) * Math.min(1, dt * 4); }
+      if (mk >= 1) { s.roll = 0; if (man.k === 'loop') s.pitch = 0; s.man = null; s.manDone = (s.manDone || 0) + 1; s.manLast = man.k; }
+    } else {
+      s.roll += clamp((wantRoll - s.roll) * (jet ? 4.5 : 2.4), -(jet ? 150 : 55) * D, (jet ? 150 : 55) * D) * dt;
+      s.pitch += clamp((wantPitch - s.pitch) * (jet ? 2.8 : 1.9), -(jet ? 40 : 22) * D, (jet ? 40 : 22) * D) * dt; }
 
     // a banked wing turns the plane; arcade-quick, but still slower the faster you go
-    if (!s.onGround) s.hdg = wrap(s.hdg + G * Math.tan(s.roll) / Math.max(s.v, 45) * 1.7 * lift * dt);
+    if (!s.onGround && !man) s.hdg = wrap(s.hdg + G * Math.tan(clamp(s.roll, -1.4, 1.4)) / Math.max(s.v, 45) * 1.7 * lift * dt);
     else if (s.v > 1) s.hdg = wrap(s.hdg + s.ix * 0.45 * Math.min(1, s.v / 20) * dt);  // steering on the runway
 
     // climb or sink: where the nose points, less what a steep bank and a slow wing lose
     var wantVs = s.v * Math.sin(s.pitch) * lift - (1 - lift) * 38 - (1 - Math.cos(s.roll)) * s.v * 0.07;
-    s.vs += (wantVs - s.vs) * Math.min(1, dt * 2.6);
+    s.vs += (wantVs - s.vs) * Math.min(1, dt * 2.6); if (man && man.k === 'loop') s.vs = s.v * Math.sin(s.pitch); if (man) s.stall = false;
 
     // speed. The throttle sets the speed the engines settle at, but they push and the air holds back only as hard as a real airliner's:
     // about 2.2 m/s² on the take-off run (some 30 seconds and over a kilometre to flying speed), a little more once the wheels are up
-    var pull = (s.thr * VMAX - s.v) * 0.26, acc;
-    if (s.onGround) { acc = clamp(pull, -0.5, 2.2 * s.thr) - s.v * 0.004 * s.flapPos;
+    var pull = (s.thr * vmax - s.v) * 0.26, acc;
+    if (s.onGround) { acc = clamp(pull, -0.5, (jet ? 7 : 2.2) * s.thr) - s.v * 0.004 * s.flapPos;
       if (s.thr < 0.06) acc -= 1.1; if (s.brake) acc -= inp.wet ? (s.v > 62 ? 0.5 : 1.3) : 2.3; if (s.belly) acc -= 5; }          // on a wet runway the tyres grip about half as well, and above about 225 km/h they ride up on the water and hardly grip at all          // idle with the spoilers up, the wheel brakes, or the belly on the runway
-    else { acc = clamp(pull, -1.5, 1 + 3 * s.thr) - G * Math.sin(s.pitch) * 0.55;          // climbing costs speed and diving gives it back
+    else { acc = clamp(pull, -1.5, jet ? 2 + 13 * s.thr : 1 + 3 * s.thr) - G * Math.sin(s.pitch) * (man ? 0.3 : 0.55);          // climbing costs speed and diving gives it back
       acc -= s.v * (0.006 * s.gear + 0.007 * s.flapPos + (s.brake ? 0.02 : 0)) * (s.over ? 1.8 : 1); }      // wheels, flaps and air brakes all hold it back
-    s.v = clamp(s.v + acc * dt, 0, VMAX * 1.12);
+    if (man && man.k === 'loop') acc = 0;          // a loop is flown at a steady speed, so it closes where it began
+    s.v = clamp(s.v + acc * dt, 0, vmax * 1.12);
 
     var vh = Math.sqrt(Math.max(0, s.v * s.v - s.vs * s.vs));
     // the plane moves through the air, and the air moves over the land: in flight the wind carries it along; on the ground the tyres hold it
     var we = 0, wn = 0; if (inp.wind && !s.onGround) { we = inp.wind.e || 0; wn = inp.wind.n || 0; if (inp.wind.bump) s.vs += inp.wind.bump * dt; if (inp.wind.roll) s.roll += inp.wind.roll * dt; }
+    if (Math.cos(s.pitch) < 0) vh = -vh;          // over the top of a loop it is flying back the way it came
     var ge = vh * Math.sin(s.hdg) + we, gn = vh * Math.cos(s.hdg) + wn;
     s.gs = Math.sqrt(ge * ge + gn * gn); s.track = wrap(Math.atan2(ge, gn));          // speed and direction over the land
     s.lat += gn * dt / R;
     s.lon += ge * dt / (R * Math.max(0.2, Math.cos(s.lat)));
     s.alt += s.vs * dt;
-    if (s.alt > CEIL) { s.alt = CEIL; if (s.vs > 0) s.vs = 0; }
+    if (s.alt > (jet ? 15000 : CEIL)) { s.alt = jet ? 15000 : CEIL; if (s.vs > 0) s.vs = 0; }
+    if (false) { s.alt = CEIL; if (s.vs > 0) s.vs = 0; }
 
     if (s.bump > 0) s.bump -= dt;
     if (ground != null) {
@@ -94,6 +105,11 @@
   /** Where the plane is against a runway it is flying toward. rw: lat, lon of both ends in degrees, elev and width in metres.
       dist: metres still to go to the near end (negative once past it). cross: metres right(+) or left(-) of the centre line.
       slope: the angle in degrees up from the touchdown point to the plane; 3 is right. lights: how many of the four approach lights are white. */
+  /** Begin a piece of aerobatics in the fast jet: 'roll' (dir 1 right, -1 left) or 'loop'. Returns '' when it has begun, or why it cannot:
+      'slow' below 500 km/h, 'low' under 350 m above the ground, 'busy' while another is being flown, 'ground'. */
+  function manoeuvre(s, kind, dir, agl) { if (s.onGround) return 'ground'; if (s.man) return 'busy'; if (s.v < 139) return 'slow'; if (agl != null && agl < (kind === 'loop' ? 350 : 120)) return 'low';
+    s.man = { k: kind, dir: dir || 1, t: 0, dur: kind === 'loop' ? Math.max(7, 2 * Math.PI * s.v / (5 * G)) : 1.7 }; return ''; }
+
   function approach(s, rw) {
     var la = s.lat / D, lo = s.lon / D, mLat = R * D, mLon = R * D * Math.cos(rw.lat1 * D);
     var ex = (rw.lon2 - rw.lon1) * mLon, ey = (rw.lat2 - rw.lat1) * mLat, len = Math.sqrt(ex * ex + ey * ey), hdg = wrap(Math.atan2(ex, ey));
@@ -128,6 +144,6 @@
     return { e: e, n: n, spd: Math.sqrt(e * e + n * n), dir: wrap(Math.atan2(-e, -n)) / D };
   }
 
-  var api = { windAt: windAt, approach: approach, score: score, wreck: wreck, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
+  var api = { windAt: windAt, approach: approach, score: score, wreck: wreck, manoeuvre: manoeuvre, VJET: VJET, VFLAP: VFLAP, VGEAR: VGEAR, BELLY: BELLY,  step: step, start: start, turn: turn, wrap: wrap, clamp: clamp, VMAX: VMAX, VSTALL: VSTALL, GEAR: GEAR, D: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FlyCore = api;
 })(typeof self !== 'undefined' ? self : this);

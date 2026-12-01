@@ -78,10 +78,11 @@
         viewer.entities.add({ polygon: { hierarchy: C.Cartesian3.fromDegreesArray(flat), height: 0, heightReference: C.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: b.h, extrudedHeightReference: C.HeightReference.RELATIVE_TO_GROUND, material: b.c ? new C.Color(b.c[0], b.c[1], b.c[2], 1) : C.Color.fromCssColorString(tints[i % tints.length]), outline: false } }); }); }).catch(function () {});
   }
 
+  C.Model.fromGltfAsync({ url: 'fighter.glb', scale: 1, minimumPixelSize: 0, incrementallyLoadTextures: false }).then(function (m) { jetModel = scene.primitives.add(m); jetModel.show = false; }).catch(function () {});
   /* ---- the plane ---- */
   var FF = C.Transforms.localFrameToFixedFrameGenerator('north', 'west');      // heading 0 is north and grows clockwise, like a compass
   var plane = null, hpr = new C.HeadingPitchRoll(), pos = new C.Cartesian3(), carto = new C.Cartographic(), mm = new C.Matrix4(), enu = new C.Matrix4();
-  var moving = {}; var coarseAt = 0, guides = [], gearNode = null, gearM = new C.Matrix4();
+  var liner = null, jetModel = null, wasJet = false; var moving = {}; var coarseAt = 0, guides = [], gearNode = null, gearM = new C.Matrix4();
   var B = { name: 'full', flat: false, mode: '', note: '', slowHud: compat,
     ready: function () { return stage !== 'start' && (tileset ? tileset.tilesLoaded : globe.tilesLoaded); },
     ground: function (lat, lon) { carto.longitude = lon; carto.latitude = lat; carto.height = 0;
@@ -103,6 +104,8 @@
     for (var gi = 0; gi < guides.length; gi++) guides[gi].show = v.guides;          // the approach lines are for the air
     C.Cartesian3.fromRadians(s.lon, s.lat, s.alt, C.Ellipsoid.WGS84, pos);
     hpr.heading = s.hdg; hpr.pitch = s.show; hpr.roll = s.roll;
+    var wantJet = !!(v.craft && jetModel); plane = wantJet ? jetModel : liner; if (liner && jetModel) (wantJet ? liner : jetModel).show = false;          // the airliner or the fast jet
+    if (wantJet !== wasJet) { wasJet = wantJet; gearNode = null; moving = {}; }
     if (plane) { C.Transforms.headingPitchRollToFixedFrame(pos, hpr, C.Ellipsoid.WGS84, FF, mm); plane.modelMatrix = mm;
       if (!gearNode && plane.ready) try { gearNode = plane.getNode('gear'); } catch (e) {}
       if (gearNode) { gearNode.show = s.gear > 0.03; gearNode.matrix = C.Matrix4.fromTranslation(new C.Cartesian3(0, (1 - s.gear) * 2.3, 0), gearM); }
@@ -126,7 +129,7 @@
   scene.preUpdate.addEventListener(frame);
   scene.postRender.addEventListener(S.drawn);
   scene.renderError.addEventListener(function (sc, e) { var m = 'render: ' + ('' + (e && e.message || e)).slice(0, 80); S.error(m); giveUp(m); });
-  C.Model.fromGltfAsync({ url: 'plane.glb', scale: 1, minimumPixelSize: 0, incrementallyLoadTextures: false }).then(function (m) { plane = scene.primitives.add(m); }).catch(function (e) { S.error('plane: ' + (e && e.message || e)); });
+  C.Model.fromGltfAsync({ url: 'plane.glb', scale: 1, minimumPixelSize: 0, incrementallyLoadTextures: false }).then(function (m) { liner = scene.primitives.add(m); }).catch(function (e) { S.error('plane: ' + (e && e.message || e)); });
   world().then(function () {
     B.flat = flat; S.rebase();
     // a green line down each approach, three degrees steep, ending where the wheels should touch

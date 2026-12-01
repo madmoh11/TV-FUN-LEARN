@@ -131,14 +131,16 @@
 
   /* ---- the airliner: read from the same plane.glb the full engine uses ---- */
   var parts = [];
-  fetch('plane.glb').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+  var partsF = [];
+  [['plane.glb', parts], ['fighter.glb', partsF]].forEach(function (pm) { var parts = pm[1];
+    fetch(pm[0]).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
     var dv = new DataView(ab), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8;
     function acc(i) { var a = json.accessors[i], bv = json.bufferViews[a.bufferView]; return new Float32Array(ab.slice(bin + (bv.byteOffset || 0), bin + (bv.byteOffset || 0) + a.count * 12)); }
     json.nodes.forEach(function (node) { json.meshes[node.mesh].primitives.forEach(function (pr) { var pos = acc(pr.attributes.POSITION), nor = acc(pr.attributes.NORMAL), n = pos.length / 3, v = new Float32Array(n * 6);
       for (var i = 0; i < n; i++) { v[i * 6] = pos[i * 3]; v[i * 6 + 1] = pos[i * 3 + 1]; v[i * 6 + 2] = pos[i * 3 + 2]; v[i * 6 + 3] = nor[i * 3]; v[i * 6 + 4] = nor[i * 3 + 1]; v[i * 6 + 5] = nor[i * 3 + 2]; }
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); var m = json.materials[pr.material];
-      parts.push({ b: b, n: n, col: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), gear: node.name === 'gear' || node.name.indexOf('wheel') === 0, name: node.name, two: !!m.doubleSided }); }); });
-  }).catch(function (e) { S.error('plane: ' + e.message); });
+      parts.push({ b: b, n: n, col: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), gear: node.name === 'gear' || node.name.indexOf('wheel') === 0, name: node.name, two: !!m.doubleSided, burn: node.name.indexOf('burn') === 0 }); }); });
+  }).catch(function (e) { S.error('plane: ' + e.message); }); });
 
   /* ---- Queen Alia's two runways, drawn rather than photographed: a surface with every painted mark as sharp geometry
      lying on the land's own height, the numbers at each end, and the lights along the edges, the centre and the approach.
@@ -382,18 +384,19 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.enableVertexAttribArray(pFlat.aPos); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.drawArrays(gl.TRIANGLES, 0, 12); gl.disable(gl.BLEND); }
     // the plane has a depth range of its own, tight around it, so its painted lines sit cleanly on its skin
     vp = mul(perspective(fovy, aspect, Math.max(0.6, eyeD - 60), eyeD + 90), view); gl.clear(gl.DEPTH_BUFFER_BIT);
-    if (parts.length && !v.hidePlane) { // the plane's own directions on the map: nose, right wing, and up, rolled about the nose
+    var own = v.craft && partsF.length ? partsF : parts;
+    if (own.length && !v.hidePlane) { // the plane's own directions on the map: nose, right wing, and up, rolled about the nose
       var ch = Math.cos(s.hdg), sh = Math.sin(s.hdg), cp = Math.cos(s.show), sp = Math.sin(s.show), f = [sh * cp, ch * cp, sp], r0 = [ch, -sh, 0], u0 = cross(r0, f), cr = Math.cos(s.roll), sr = Math.sin(s.roll);
       var rw = [r0[0] * cr - u0[0] * sr, r0[1] * cr - u0[1] * sr, r0[2] * cr - u0[2] * sr], uw = [u0[0] * cr + r0[0] * sr, u0[1] * cr + r0[1] * sr, u0[2] * cr + r0[2] * sr];
       var m = new Float32Array([-rw[0], -rw[1], -rw[2], 0, uw[0], uw[1], uw[2], 0, f[0], f[1], f[2], 0, 0, 0, 0, 1]);          // the model's +X is its left wing, +Y up, +Z the nose
       gl.useProgram(pPlane.p); gl.uniformMatrix4fv(pPlane.uVP, false, vp); gl.enableVertexAttribArray(pPlane.aPos); gl.enableVertexAttribArray(pPlane.aNor);
-      for (i = 0; i < parts.length; i++) { var p = parts[i]; var base = m; if (p.gear) { if (s.gear < 0.03) continue; var lift = (1 - s.gear) * 2.3; base = new Float32Array(m); base[12] = uw[0] * lift; base[13] = uw[1] * lift; base[14] = uw[2] * lift; }
+      for (i = 0; i < own.length; i++) { var p = own[i]; if (p.burn && !v.burn) continue; var base = m; if (p.gear) { if (s.gear < 0.03) continue; var lift = (1 - s.gear) * 2.3; base = new Float32Array(m); base[12] = uw[0] * lift; base[13] = uw[1] * lift; base[14] = uw[2] * lift; }
         var loc = S.partM(p.name); gl.uniformMatrix4fv(pPlane.uM, false, loc ? mul(base, loc) : base);          // a part that moves is turned about its own hinge first
         gl.uniform3f(pPlane.uCol, p.col[0] * (DIM[0] + 0.16 * NIGHT), p.col[1] * (DIM[1] + 0.16 * NIGHT), p.col[2] * (DIM[2] + 0.12 * NIGHT)); gl.bindBuffer(gl.ARRAY_BUFFER, p.b); gl.vertexAttribPointer(pPlane.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pPlane.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
       gl.disableVertexAttribArray(pPlane.aNor);
       // the plane's own lights once the day fades: red on the left wing tip and green on the right, white at the tail, a red flash on top,
       // white flashes at the tips, and the landing lights under the nose while the wheels are down, with their pool of light on the ground ahead
-      if (NIGHT > 0.2) { var lp = [], tt = v.now / 1000, fl = (tt % 1.3) < 0.07, bc = (tt % 1.0) < 0.12; function L3(a, b, c, col) { lp.push(f[0] * a + rw[0] * b + uw[0] * c, f[1] * a + rw[1] * b + uw[1] * c, f[2] * a + rw[2] * b + uw[2] * c, col[0], col[1], col[2]); }
+      if (NIGHT > 0.2) { var lp = [], tt = v.now / 1000, fl = (tt % 1.3) < 0.07, bc = (tt % 1.0) < 0.12; function L3(a, b, c, col) { var ks = v.small || 1; a *= ks; b *= ks; c *= ks; lp.push(f[0] * a + rw[0] * b + uw[0] * c, f[1] * a + rw[1] * b + uw[1] * c, f[2] * a + rw[2] * b + uw[2] * c, col[0], col[1], col[2]); }
         L3(-3.5, -17.6, 0.7, fl ? [1, 1, 1] : [1, 0.12, 0.1]); L3(-3.5, 17.6, 0.7, fl ? [1, 1, 1] : [0.15, 1, 0.3]); L3(-19, 0, 2.2, [1, 1, 1]); if (bc) L3(-2, 0, 3.4, [1, 0.1, 0.08]);
         var nl = lp.length / 6; if (s.gear > 0.5) { L3(9, -1.4, -1.6, [1, 1, 0.92]); L3(9, 1.4, -1.6, [1, 1, 0.92]); }
         var agl2 = v.ground == null ? 9999 : s.alt - v.ground, pool = s.gear > 0.5 && agl2 < 320 ? lp.length / 6 : -1;

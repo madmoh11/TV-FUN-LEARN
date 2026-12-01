@@ -68,8 +68,10 @@ for k in range(6): m.column(PALE, -12 + k * 4.5, -14, 10.5, 0.9, 2.5)
 m.box(PALE, -7.5, -14, 12, 2.2, 13, 14.6); m.done()
 w = ways['Umayyad Audience Hall and Throne Chamber'][0]; la, lo = centre(w); m = Mark('umayyad', la, lo); m.box(STONE, 0, 0, 25, 25, 0, 10); m.dome(DARK, 0, 0, 8.5, 10, 0.85); m.done()
 # Abdoun Bridge: its two decks along the road's own line, and three tall masts
-b1, b2 = ways[137902905], ways[137902908]; la, lo = centre(b1 + b2); m = Mark('abdoun', la, lo)
-ends = max(ground(*b1[0]), ground(*b1[-1])); base = min(ground(a, b) for a, b in b1 + b2) - 1.5; deck = ends - base
+b1, b2 = ways[137902905], ways[137902908]
+if math.hypot(b1[0][0] - b2[0][0], b1[0][1] - b2[0][1]) > math.hypot(b1[0][0] - b2[-1][0], b1[0][1] - b2[-1][1]): b2 = b2[::-1]          # the two carriageways are drawn in opposite directions
+la, lo = centre(b1 + b2); m = Mark('abdoun', la, lo)
+ends = max(ground(*b1[0]), ground(*b1[-1])); base = min(ground(a, b) for a, b in b1 + b2) - 1.5; deck = max(ends - base, 45.0)          # the real deck stands some 45 m over the wadi; coarse terrain data shows less of the valley
 for b in (b1, b2):
     p = m.ll(b); left = []; right = []
     for i, (x, y) in enumerate(p):
@@ -77,7 +79,7 @@ for b in (b1, b2):
     m.prism([0.62, 0.63, 0.65], deck - 2.5, deck, left + right[::-1])
 mid = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(m.ll(b1), m.ll(b2))]
 for x, y, dx, dy in along(mid, 95)[1:4]: m.box(PALE, x, y, 4.5, 4.5, 0, deck + 42); m.box(PALE, x, y, 13, 3, deck + 42, deck + 46)
-m.g = [base + 1.5]; m.done()
+m.g = [base + 1.5]; d = m.done(); d['deck'] = [round(deck - 2.5, 1), round(deck, 1)]; d['line'] = [[round((a[0] + b[0]) / 2, 6), round((a[1] + b[1]) / 2, 6)] for a, b in zip(b1, b2)]          # where the deck runs and how high, for flying under it
 # Jerash: the oval plaza ringed with columns, the long colonnaded street, Hadrian's arch, and two temples
 w = ways['Oval Forum'][0]; la, lo = centre(w); m = Mark('jerash', la, lo); ring = m.ll(w)
 for x, y, dx, dy in along(ring + ring[:1], 4.6): m.column(PALE, x, y, 7.6, 0.55)

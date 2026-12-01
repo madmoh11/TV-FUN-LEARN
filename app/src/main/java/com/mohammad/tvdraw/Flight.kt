@@ -9,7 +9,7 @@ import org.json.JSONObject
     The page itself (assets/fly) does all the flying; this only carries messages. */
 object Flight {
     const val PLACES = 15
-    const val MISSIONS = 8          // after the places in the same list: the licence, the tour, the Dead Sea run, the hard landing, the engine out
+    const val MISSIONS = 9          // after the places in the same list: the licence, the tour, the Dead Sea run, the hard landing, the engine out
     @Volatile var pc = false; private set
     @Volatile var port = 0                       // the app's own web server, a second way to serve the page
     @Volatile private var sound = true
@@ -21,6 +21,9 @@ object Flight {
     @Volatile private var camSeq = 0
     @Volatile private var mapSeq = 0
     @Volatile private var autoSeq = 0
+    @Volatile private var craftSeq = 0
+    @Volatile private var rollSeq = 0
+    @Volatile private var loopSeq = 0
     @Volatile private var inputAt = 0L; @Volatile private var owner: String? = null
     @Volatile private var report = ""; @Volatile private var reportAt = 0L
 
@@ -42,6 +45,9 @@ object Flight {
             "cam" -> if (pilot(cid)) camSeq++
             "map" -> if (pilot(cid)) mapSeq++
             "auto" -> if (pilot(cid)) autoSeq++
+            "craft" -> if (pilot(cid)) craftSeq++
+            "roll" -> if (pilot(cid)) rollSeq++
+            "loop" -> if (pilot(cid)) loopSeq++
             "gear" -> if (pilot(cid)) gear = if (p.getOrNull(2) == "1") 1 else 0
             "flap" -> if (pilot(cid)) flaps = (p.getOrNull(2)?.toIntOrNull() ?: 0).coerceIn(0, 2)
             "brk" -> if (pilot(cid)) brake = p.getOrNull(2) == "1"
@@ -65,7 +71,7 @@ object Flight {
     fun stop() { pc = false; active = false; owner = null; menu = false; brake = false }
 
     /** What the page asks for every frame: stick x, stick y, throttle (-1 while no phone has set it), then counters and flags. */
-    fun poll(): String = "$x,$y,$thr,$level,$goSeq,$goIdx,${if (menu) 1 else 0},${if (active) 1 else 0},${if (now() - inputAt < STALE_MS) 1 else 0},$gear,$flaps,${if (brake) 1 else 0},${if (sound) 1 else 0},$camSeq,$mapSeq,$autoSeq"
+    fun poll(): String = "$x,$y,$thr,$level,$goSeq,$goIdx,${if (menu) 1 else 0},${if (active) 1 else 0},${if (now() - inputAt < STALE_MS) 1 else 0},$gear,$flaps,${if (brake) 1 else 0},${if (sound) 1 else 0},$camSeq,$mapSeq,$autoSeq,$craftSeq,$rollSeq,$loopSeq"
     fun tell(s: String) { report = s.take(480).filter { it >= ' ' && it != '&' }; reportAt = now() }
 
     /** Settings for the page. The keys go to the page and nowhere else. */

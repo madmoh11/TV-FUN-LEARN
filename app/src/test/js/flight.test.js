@@ -89,6 +89,15 @@ assert(hit({ belly: true }) === 'belly' && hit({}, false) === 'rough' && hit({ t
 const stopWet = wet => { const q = F.start(31.7225, 35.9932, 730 + F.GEAR, 80, 0); q.onGround = true; q.v = 70; let t = 0; while (q.v > 1 && t < 200) { F.step(q, { x: 0, y: 0, thr: 0, brake: true, wet }, 0.02, 730); t += 0.02; } return t; };
 assert(stopWet(true) > stopWet(false) * 1.4, 'on a wet runway the brakes take much longer: ' + stopWet(true) + ' ' + stopWet(false));
 s = run(F.start(31.95, 35.9, 2000, 0, 68), { x: 0, y: 0.1, thr: 68 / F.VMAX, ice: 1 }, 2, 900); assert(s.stall && s.vstall > F.VSTALL + 10, 'ice on the wing raises the speed it stalls at: ' + s.vstall);
+// the fast jet, and its aerobatics
+let slowJet = run(F.start(31.95, 35.9, 3000, 0, 150), { x: 0, y: 0, thr: 1 }, 20, 900).v, fastJet = run(F.start(31.95, 35.9, 3000, 0, 150), { x: 0, y: 0, thr: 1, fighter: true }, 20, 900).v;
+assert(fastJet > slowJet + 100, 'the jet gathers speed far faster than the airliner: ' + slowJet + ' ' + fastJet);
+s = run(F.start(31.95, 35.9, 3000, 0, 200), { x: 1, y: 0, thr: 0.5, fighter: true }, 1.2, 900); assert(s.roll > 60 * F.D, 'and rolls much quicker: ' + deg(s.roll));
+s = F.start(31.95, 35.9, 3000, 0, 100); assert(F.manoeuvre(s, 'loop', 1, 2000) === 'slow', 'too slow to loop');
+s = F.start(31.95, 35.9, 3000, 0, 220); assert(F.manoeuvre(s, 'loop', 1, 200) === 'low' && F.manoeuvre(s, 'roll', 1, 2000) === '' && F.manoeuvre(s, 'loop', 1, 2000) === 'busy', 'too low to loop; one at a time');
+run(s, { x: 0, y: 0, thr: 0.7, fighter: true }, 3, 900); assert(!s.man && s.manDone === 1 && Math.abs(s.roll) < 0.01 && Math.abs(s.alt - 3000) < 150, 'a roll goes all the way round and comes out level: ' + s.alt);
+s = F.start(31.95, 35.9, 3000, 0, 220); F.manoeuvre(s, 'loop', 1, 2000); let apex = 0, lat0 = s.lat; for (let i = 0; i < 50 * 40 && s.man; i++) { F.step(s, { x: 0, y: 0, thr: 1, fighter: true }, 0.02, 900); apex = Math.max(apex, s.alt); }
+assert(!s.man && apex > 3300 && Math.abs(s.pitch) < 0.01 && Math.abs(s.alt - 3000) < 500 && s.lat > lat0, 'a loop climbs over the top and comes back out near where it began, still going forward: ' + apex + ' ' + s.alt);
 // many small steps or a few large ones end in the same place
 const a1 = F.start(31.95, 35.9, 2000, 40, 150), a2 = F.start(31.95, 35.9, 2000, 40, 150);
 for (let i = 0; i < 1200; i++) F.step(a1, { x: 0.5, y: 0.2, thr: 0.8 }, 1 / 120, 900);

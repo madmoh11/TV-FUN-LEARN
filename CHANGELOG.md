@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.70
+
+Flight simulator: a second aircraft, aerobatics and a landing to study.
+
+- **A fast jet** beside the airliner (twin engines, twin canted fins, burner flames at full power), built by
+  `tools/make_fighter.py`; no markings of any air force. It is faster, rolls and pitches harder and climbs higher.
+  Switch from the list, the phone, or by voice.
+- **Aerobatics**: a roll and a loop, flown with real limits (enough speed, and enough height for the loop).
+- **Abdoun Bridge challenge**: fly under the deck for points; touching the bridge wrecks the plane.
+- **A ninth mission, "The air show"**: two rolls, a loop and a pass under the bridge, in the jet.
+- **A landing camera** from beside the approach, a **landing mark out of ten**, and a **short-runway** variant of the
+  hard landing: touch down early and stop within 1,100 m.
+- **The pilot's hands** in a small window: the stick leans and the engine levers move as they are moved. Can be turned off.
+- **Fourteen more recorded voices**: ten landmarks, and the calls for traffic, climb, descend and birds.
+
 ## 3.69
 
 Flight simulator: the air itself. The science behind each is written up in `docs/flight-science-ar.md`.
