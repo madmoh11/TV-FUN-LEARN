@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.72
+
+Flight simulator: a calmer screen, and a phone list that fits.
+
+- **A simple screen, now the default**: the heading tape gives way to one small heading; the wheels-and-flaps panel
+  shows only near the ground or when they change; the wind shows only when it matters for the landing; other aircraft
+  are named only when near; light turbulence, the engine levers and the picture's credit line no longer take room.
+  The full screen is one choice away in the list ("Screen: full").
+- **The phone's list of places and missions** scrolls and keeps every name whole, with the way back fixed on top.
+
 ## 3.71
 
 Flight simulator: watch it again, and sunlight on the water.
