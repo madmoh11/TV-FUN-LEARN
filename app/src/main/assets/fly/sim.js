@@ -223,7 +223,7 @@
   var fieldAt = 0;
   var manSeen = 0;
   var mis = null, misGo = false, misStars = []; try { misStars = JSON.parse(localStorage.flyMis || '[]'); } catch (e) {}
-  function go(i) { if (!misGo) mis = null; rep = null; hx = hy = 0; rqReset(true); if (tape && tape.length > 30) lastTape = tape; tape = [];
+  function go(i) { if (!misGo) mis = null; rep = null; greeted = {}; greetBack = null; hx = hy = 0; rqReset(true); if (tape && tape.length > 30) lastTape = tape; tape = [];
     spot = F.clamp(i | 0, 0, SPOTS.length - 1); var p = SPOTS[spot], base = B && B.flat ? 0 : p.elev;
     if (p.land || p.final) useField(p.f || 0); else { var nb = 0, nd = 1e12; FIELDS.forEach(function (f, k) { var d = Math.hypot(p.lat - f.lat1, p.lon - f.lon1); if (d < nd) { nd = d; nb = k; } }); useField(nb); }
     RW.elev = base;
@@ -349,7 +349,7 @@
     shake *= Math.exp(-dt * 3.2); sound();
     if (crashAt && now - crashAt > 4200) { crashAt = 0; if (mis && mis.i === 0 && mis.step >= 3) { var keep = mis; misGo = true; try { go(5); } finally { misGo = false; } mis = keep; mis.step = 3; mis.touch = s.touch; } else if (mis && mis.i === 7) startMission(7, true); else if (mis && mis.i === 5) { var keep5 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep5; mis.wait = false; mis.touch = s.touch; flewLeg = false; } else if (mis) startMission(mis.i, true); else go(spot); }
     if (s.manDone !== manSeen) { if (s.manDone > (manSeen || 0)) { var gain = s.manLast === 'loop' ? 300 : 100; points += gain; ping(); say2((s.manLast === 'loop' ? '➰ ' + T.loopt : '🌀 ' + T.rollt) + '  +' + gain); if (mis && mis.i === 8) mis[s.manLast] = (mis[s.manLast] || 0) + 1; } manSeen = s.manDone; }
-    underBridge(now); mission(now, dt); birds(now, dt); traffic(now); radios(now); if (!rep) rqLogic(now);
+    underBridge(now); mission(now, dt); birds(now, dt); traffic(now); radios(now); if (!rep) rqLogic(now); greet(now);
     // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
     if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && (!mis || mis.i === 5) && calm(now)) { if (!said.apc) { said.apc = true; again(APCLIP[RW.id]); } }
     else if (said.apc && !s.onGround && (!ap || !ap.show) && !speaking()) said.apc = false;
@@ -446,6 +446,16 @@
     else if (RQ.dec === 1 && idle && now - RQ.endAt > 2500) { RQ.dec = 2; if (!s.onGround && s.vs < 1.5) { rqAdd('pilot_continue'); rqAdd('atc_expect_late', 2); rqAdd('pilot_copy', 1.5); } }          // still coming down: it carries on
     if (s.onGround && hasFlown && ap.on && now - RQ.tdAt > 3000 && s.v < 31 && !RQ.done.atc_vacate_ground) { rqAdd('atc_vacate_ground'); rqAdd('pilot_ground_readback', 2); }          // rolling out, below sixty knots
     if (s.onGround && RQ.done.pilot_ground_readback && idle && !RQ.done.atc_taxi_stand && (s.v < 3 || Math.abs(ap.cross) > 40)) rqAdd('atc_taxi_stand'); }          // off the runway, or stopped
+  // meeting a real aircraft in the sky: the two crews greet each other on the radio, once for each aircraft met
+  var greeted = {}, greetBack = null;
+  function greet(now) { if (!ready || !sndOn || !s || rep) return;
+    if (greetBack && now > greetBack.t && !rqBusy() && !speaking()) { radio(greetBack.x); greetBack = null; return; }
+    if (greetBack || s.onGround || rqBusy() || speaking() || now - radioAt < 12000 || (ap && ap.show && ap.dist < 12000 && s.gearWant > 0.5)) return;          // not while the landing is on the radio
+    for (var i = 0; i < others.length; i++) { var oa = others[i]; if (!oa.name || oa.name === '?' || greeted[oa.name]) continue; var op = otherAt(oa, now), de = (op[1] - s.lon) * 6371 * Math.cos(s.lat), dn = (op[0] - s.lat) * 6371, dk = Math.hypot(de, dn); if (dk > 15 || op[2] < 300) continue;
+      greeted[oa.name] = 1; var rel = F.wrap ? F.wrap(Math.atan2(de, dn) - s.hdg) : Math.atan2(de, dn) - s.hdg, sn = Math.sin(rel), cs = Math.cos(rel), dh = op[2] - s.alt;
+      var side = cs > 0.8 ? mTxt('أمامنا', 'ahead of us') : cs < -0.8 ? mTxt('خلفنا', 'behind us') : sn > 0 ? mTxt('على يميننا', 'on our right') : mTxt('على يسارنا', 'on our left'), lvl = dh > 300 ? mTxt('فوقنا', 'above us') : dh < -300 ? mTxt('تحتنا', 'below us') : mTxt('على ارتفاعنا', 'at our level');
+      radio(mTxt(oa.name + '، هنا ' + CALL + '. السلام عليكم، نراكم ' + side + ' ' + lvl + ' على بعد ' + Math.max(1, Math.round(dk)) + ' كيلومتر. رحلة سعيدة', oa.name + ', this is ' + CALL + '. Good day, we have you in sight ' + side + ', ' + lvl + ', ' + Math.max(1, Math.round(dk)) + ' kilometres. Have a good flight'));
+      greetBack = { t: now + 9000, x: mTxt(CALL + '، هنا ' + oa.name + '. وعليكم السلام، نراكم أيضاً. رحلة موفقة وهبوط سالم', CALL + ', ' + oa.name + '. Good day to you, we see you too. Safe flight and happy landings') }; return; } }
   window.flyRadio = function () { return { log: RQ.log.slice(), busy: rqBusy(), done: Object.keys(RQ.done), q: RQ.q.length, cur: !!RQ.cur, sp: speaking(), st: ap ? [ap.show, Math.round(ap.dist), Math.round(ap.cross), s.gearWant, ready, AR, sndOn] : null }; };
   var radioMsg = '', radioAt = 0, radioDone = {}, atisAt = 0, CALL = AR ? 'لمّة واحد صفر واحد' : 'Lamma one zero one';
   function radio(text) { radioMsg = text; radioAt = performance.now(); try { if (AC && sndOn) { var o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'square'; o.frequency.value = 1250; g2.gain.setValueAtTime(0.05, AC.currentTime); g2.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.09); o.connect(g2); g2.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.1); } } catch (e) {} voice(text); }

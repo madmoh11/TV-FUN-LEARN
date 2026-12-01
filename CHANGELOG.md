@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.75
+
+- **Flight simulator: a greeting on the radio.** When a real aircraft comes within 15 km in the air, the crew calls it
+  by its flight number, says where it is seen (left or right, above or below, how far) and wishes it a good flight,
+  and it answers. Once for each aircraft, and never over the landing calls or the captain's announcements.
+
 ## 3.74
 
 Flight simulator: the landing on the radio, and a remote that steers gently.
