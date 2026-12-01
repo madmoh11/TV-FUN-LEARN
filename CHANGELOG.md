@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.73
+
+Flight simulator: the airliner now descends the way an aircraft does.
+
+- **The wing's angle to the air**: to carry the same weight more slowly the wing must meet the air more steeply, so a
+  plane held level as it slows now sinks, gently at first and faster the slower it gets. On the approach the power
+  sets the rate of descent and a little nose-up holds it off, as in a real cockpit.
+- **A gentler nose**: the airliner pitches at about a third of the old rate, goes down at most 12 degrees (up 20), and
+  the stick is soft near the middle; the flight path follows the nose a moment late. A third of the stick forward is
+  a steady 5 m/s descent, where full forward used to be a plunge of over 30.
+- **Energy balances**: descending gives back all the speed that height holds, and climbing costs all of it.
+- **Ground effect** cushions the last few metres, and a stalled wing flies again only with a little speed in hand.
+- The fast jet keeps its own quick handling.
+
 ## 3.72
 
 Flight simulator: a calmer screen, and a phone list that fits.

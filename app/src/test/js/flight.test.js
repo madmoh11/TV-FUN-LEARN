@@ -17,17 +17,25 @@ assert(deg(s.hdg) > 180 && deg(s.hdg) < 340, 'stick left turns the other way: ' 
 s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 1, thr: 1 }, 10, 900);
 assert(s.alt > 2300 && s.pitch > 15 * F.D, 'stick back climbs: ' + s.alt);
 s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: -1, thr: 0.5 }, 5, 900);
-assert(s.alt < 1800, 'stick forward dives: ' + s.alt);
+assert(s.alt < 1920 && s.alt > 1800 && s.pitch > -12.5 * F.D, 'stick forward descends, but an airliner does not plunge: ' + s.alt);
+s = run(F.start(31.95, 35.9, 2000, 0, 120), { x: 0, y: -0.3, thr: 0.3 }, 20, 900);
+assert(s.vs < -3 && s.vs > -7, 'a little nose-down gives a steady, gentle descent: ' + s.vs);
+s = run(F.start(31.95, 35.9, 2000, 0, 150), { x: 0, y: 0, thr: 0 }, 25, 900); const early = s.alt;
+assert(early > 1990, 'with the power off it first only slows: ' + early); run(s, { x: 0, y: 0, thr: 0 }, 15, 900);
+assert(s.alt < early - 5 && s.vs < -1 && s.vs > -6 && !s.stall, 'and then, held level, it sinks gradually as the wing needs a steeper angle: ' + s.vs);
+s = run(F.start(31.95, 35.9, 1500, 0, 75), { x: 0, y: 0, thr: 0.19, gear: 1, flaps: 2 }, 30, 700); const sinkA = s.vs;
+s = run(F.start(31.95, 35.9, 1500, 0, 75), { x: 0, y: 0, thr: 0.14, gear: 1, flaps: 2 }, 30, 700);
+assert(sinkA < -0.8 && s.vs < sinkA - 0.5 && !s.stall, 'on the approach less power means more sink: ' + sinkA + ' ' + s.vs);
 
 s = F.start(31.95, 35.9, 2000, 0, 150); run(s, { x: 0.9, y: 0.6, thr: 0.8 }, 4, 900);
 assert(Math.abs(s.roll) > 0.5);
 F.step(s, { x: 0, y: 0, thr: 0.8, level: true }, 0.02, 900); run(s, { x: 0, y: 0, thr: 0.8 }, 3, 900);
 assert(Math.abs(s.roll) < 3 * F.D && Math.abs(s.pitch) < 5 * F.D, 'auto-level brings the wings level: ' + deg(s.roll) + ' ' + deg(s.pitch));
 
-s = run(F.start(31.95, 35.9, 2500, 0, 90), { x: 0, y: 0.5, thr: 0 }, 25, 900);
+s = run(F.start(31.95, 35.9, 2500, 0, 90), { x: 0, y: 0.5, thr: 0 }, 32, 900);
 assert(s.stall || s.onGround, 'with no power it stalls');
 const top = s.alt; run(s, { x: 0, y: 0.5, thr: 0 }, 20, 900); assert(s.alt < top - 100, 'and sinks: ' + top + ' ' + s.alt);
-s = run(s, { x: 0, y: 0, thr: 0, gear: true }, 120, 900);
+s = run(s, { x: 0, y: 0, thr: 0, gear: true }, 260, 900);
 assert(s.onGround && Math.abs(s.alt - (900 + F.GEAR)) < 0.01, 'it never goes through the ground: ' + s.alt);
 assert(s.v < 1, 'and brakes to a stop at idle: ' + s.v);
 

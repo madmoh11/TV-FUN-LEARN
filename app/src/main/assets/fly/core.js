@@ -39,10 +39,14 @@
     s.over = !s.onGround && ((s.flapPos > 0.2 && s.v > VFLAP) || (s.gear > 0.2 && s.v > VGEAR));          // too fast for what is hanging in the wind
 
     var lift = clamp((s.v / s.vstall) * (s.v / s.vstall), 0, 1);      // how much of its weight the wing carries
-    s.stall = !s.onGround && lift < 0.98;
+    s.stall = !s.onGround && (lift < 0.98 || (!!s.stall && s.v < s.vstall * 1.05));          // once stalled, the wing flies again only with a little speed in hand
 
-    // the stick asks for an attitude; the plane rolls and pitches toward it at a limited rate
-    var wantRoll = auto ? 0 : s.ix * (jet ? 80 : 58) * D, wantPitch = auto ? 2 * D : s.iy * (jet ? 50 : 26) * D;
+    // the wing's angle to the air it meets. To carry the same weight more slowly the wing must meet the air more steeply (lift goes with speed squared times that angle),
+    // so a slow plane flies nose-high, and one held level as it slows sinks: gently at first, faster the slower it gets. Above 1.8 times the stall speed the trim hides it.
+    var vq = s.vstall / Math.max(s.v, s.vstall), aoff = s.onGround || s.man ? 0 : Math.max(0, 12 * D * vq * vq - 12 * D / 3.24); s.aoa = aoff;
+    // the stick asks for an attitude; the plane rolls and pitches toward it at a limited rate. An airliner's nose moves slowly, and goes down less far than it goes up; near the middle the stick is gentle
+    var sy = s.iy < 0 ? -Math.pow(-s.iy, 1.35) * 12 : Math.pow(s.iy, 1.35) * 20;
+    var wantRoll = auto ? 0 : s.ix * (jet ? 80 : 58) * D, wantPitch = auto ? aoff + 1 * D : jet ? s.iy * 50 * D : sy * D;
     s.vr = s.vstall * 1.2;          // the speed to lift the nose at: a fifth above the stall, as airliners are flown
     if (s.onGround) { wantRoll = 0; wantPitch = s.v >= s.vr ? clamp(wantPitch, 0, 14 * D) : 0; }
     if (s.stall) wantPitch = Math.min(wantPitch, -6 * D - (1 - lift) * 14 * D);          // the nose drops when the wing gives up
@@ -54,22 +58,24 @@
       if (mk >= 1) { s.roll = 0; if (man.k === 'loop') s.pitch = 0; s.man = null; s.manDone = (s.manDone || 0) + 1; s.manLast = man.k; }
     } else {
       s.roll += clamp((wantRoll - s.roll) * (jet ? 4.5 : 2.4), -(jet ? 150 : 55) * D, (jet ? 150 : 55) * D) * dt;
-      s.pitch += clamp((wantPitch - s.pitch) * (jet ? 2.8 : 1.9), -(jet ? 40 : 22) * D, (jet ? 40 : 22) * D) * dt; }
+      s.pitch += clamp((wantPitch - s.pitch) * (jet ? 2.8 : 1.3), -(jet ? 40 : 9) * D, (jet ? 40 : 9) * D) * dt; }
 
     // a banked wing turns the plane; arcade-quick, but still slower the faster you go
     if (!s.onGround && !man) s.hdg = wrap(s.hdg + G * Math.tan(clamp(s.roll, -1.4, 1.4)) / Math.max(s.v, 45) * 1.7 * lift * dt);
     else if (s.v > 1) s.hdg = wrap(s.hdg + s.ix * 0.45 * Math.min(1, s.v / 20) * dt);  // steering on the runway
 
     // climb or sink: where the nose points, less what a steep bank and a slow wing lose
-    var wantVs = s.v * Math.sin(s.pitch) * lift - (1 - lift) * 38 - (1 - Math.cos(s.roll)) * s.v * 0.07;
-    s.vs += (wantVs - s.vs) * Math.min(1, dt * 2.6); if (man && man.k === 'loop') s.vs = s.v * Math.sin(s.pitch); if (man) s.stall = false;
+    var gam = s.pitch - aoff;          // the path through the air: where the nose points, less the wing's angle to the air
+    var wantVs = s.v * Math.sin(gam) * lift - (1 - lift) * 38 - (1 - Math.cos(s.roll)) * s.v * 0.07;
+    if (!s.onGround && ground != null && wantVs < 0) { var hg = s.alt - ground - GEAR; if (hg < 14) wantVs *= 0.72 + 0.28 * clamp(hg / 14, 0, 1); }          // within a wing's length of the ground the air is squeezed under the wing and cushions the last of the sink
+    s.vs += (wantVs - s.vs) * Math.min(1, dt * (jet ? 2.6 : 1.5));          // a heavy plane's path follows its nose a moment late if (man && man.k === 'loop') s.vs = s.v * Math.sin(s.pitch); if (man) s.stall = false;
 
     // speed. The throttle sets the speed the engines settle at, but they push and the air holds back only as hard as a real airliner's:
     // about 2.2 m/s² on the take-off run (some 30 seconds and over a kilometre to flying speed), a little more once the wheels are up
     var pull = (s.thr * vmax - s.v) * 0.26, acc;
     if (s.onGround) { acc = clamp(pull, -0.5, (jet ? 7 : 2.2) * s.thr) - s.v * 0.004 * s.flapPos;
       if (s.thr < 0.06) acc -= 1.1; if (s.brake) acc -= inp.wet ? (s.v > 62 ? 0.5 : 1.3) : 2.3; if (s.belly) acc -= 5; }          // on a wet runway the tyres grip about half as well, and above about 225 km/h they ride up on the water and hardly grip at all          // idle with the spoilers up, the wheel brakes, or the belly on the runway
-    else { acc = clamp(pull, -1.5, jet ? 2 + 13 * s.thr : 1 + 3 * s.thr) - G * Math.sin(s.pitch) * (man ? 0.3 : 0.55);          // climbing costs speed and diving gives it back
+    else { acc = clamp(pull, -1.5, jet ? 2 + 13 * s.thr : 1 + 3 * s.thr) - G * Math.sin(gam) * (man ? 0.3 : jet ? 0.55 : 1);          // climbing costs speed and diving gives it back: for the airliner, all of it, as the energy must balance
       acc -= s.v * (0.006 * s.gear + 0.007 * s.flapPos + (s.brake ? 0.02 : 0)) * (s.over ? 1.8 : 1); }      // wheels, flaps and air brakes all hold it back
     if (man && man.k === 'loop') acc = 0;          // a loop is flown at a steady speed, so it closes where it began
     s.v = clamp(s.v + acc * dt, 0, vmax * 1.12);
@@ -98,7 +104,7 @@
       } else if (s.alt > floor + 0.6) { s.onGround = false; s.belly = false; }
     }
     // what the eye sees: a slow plane flies nose-high
-    s.show = s.pitch + (s.onGround ? 0 : (1 - lift) * 7 * D + clamp((120 - s.v) / 120, 0, 1) * 3 * D);
+    s.show = s.pitch + (s.onGround ? 0 : (1 - lift) * 7 * D);
     return s;
   }
 
