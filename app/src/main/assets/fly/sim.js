@@ -124,7 +124,7 @@
   function calm(now) { if (speaking()) { annEnd = now; return false; } return now - annEnd > 8000; }
   var welcomed = false, nightSaid = false, wasGround = true, flew = false, lowPass = false, landedSaid = true;
   var CABIN = ['welcome', 'climb', 'takeoff', 'captain', 'marka_approach', 'aqaba_approach', 'landed', 'marka_landed', 'aqaba_landed', 'softland', 'hardland', 'goaround', 'turbulence', 'night'];
-  function announce(name) { if (said[name]) return; said[name] = true; if (!sndOn) return; if (craft && CABIN.indexOf(name) >= 0) return; /* the fast jet has no cabin to speak to */ try { hush(); ann = clips[name] || (clips[name] = new Audio(name + '.mp3')); ann.preload = 'auto'; ann.currentTime = 0; ann.volume = 1; var p = ann.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  function announce(name) { if (said[name]) return; if (RQ && RQ.cur) return; /* the radio has the air: the cabin hears it when the call is over */ said[name] = true; if (!sndOn) return; if (craft && CABIN.indexOf(name) >= 0) return; /* the fast jet has no cabin to speak to */ try { hush(); ann = clips[name] || (clips[name] = new Audio(name + '.mp3')); ann.preload = 'auto'; ann.currentTime = 0; ann.volume = 1; var p = ann.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   function hush() { try { if (ann && !ann.paused) ann.pause(); } catch (e) {} }
   function speaking() { return !!ann && !ann.paused && !ann.ended; }
   var gpwsSaid = 0;
@@ -166,6 +166,7 @@
   /* ---- the autopilot: holds the height and the heading it was switched on at, or flies toward a mission's target; the engine stays the pilot's.
      A firm hand on the stick, the ground, or a stall switches it off. ---- */
   // watching it again: the flight is put back as it was recorded and filmed from the ground beside its path, a new place every six seconds
+  var duckOn = false, duckAt = 0;
   var gearUntil = 0, flapSeen = null, gearSeen = null;
   var tape = [], lastTape = null, tapeAt = 0, rep = null, repSeq = null;
   function replay() { if (rep) { endRep(); return; } if (crashAt || !s) return; var tp = tape.length >= 30 ? tape.slice() : lastTape; if (!tp || tp.length < 20) { say2(T.norep); return; }
@@ -180,6 +181,11 @@
     var aLat = m.lat - sh * 62 * side / RE, aLon = m.lon + ch * 62 * side / (RE * Math.cos(m.lat)), aAlt = Math.max((m._g == null ? m.alt - 20 : m._g) + 9, m.alt - 22);
     var e = (aLon - s.lon) * RE * Math.cos(s.lat), n = (aLat - s.lat) * RE, up = aAlt - s.alt, d = Math.hypot(e, n, up) || 1;
     view.eye = [e, n, up]; view.dir = unit3([-e, -n, -up + 2]); view.up = [0, 0, 1]; view.fov = F.clamp(2 * Math.atan(34 / d), 7 * D, 62 * D); view.mode = 3; view.small = 0; view.hidePlane = rep.wreck; view.wreck = rep.wreck; }
+  var hx = 0, hy = 0, holdX = 0, holdY = 0, lockX = false, lockY = false;
+  function nudge(v, d, dt, ax, step, slow, fast) { var hold = ax ? holdY : holdX, lock = ax ? lockY : lockX;
+    if (!d) { hold = 0; lock = false; if (Math.abs(v) < 0.02) v = 0; }
+    else if (!lock) { var was = v; v += d * (hold === 0 ? step : dt * (hold > 0.7 ? fast : slow)); hold += dt; if (was !== 0 && (was > 0) !== (v > 0)) { v = 0; lock = true; } v = F.clamp(v, -1, 1); }
+    if (ax) { holdY = hold; lockY = lock; } else { holdX = hold; lockX = lock; } return v; }
   var lean = true; try { lean = localStorage.flyHud !== '1'; } catch (e) {}          // the simple screen shows only what matters now; the full one shows everything
   var handsOn = true; try { handsOn = localStorage.flyHands !== '0'; } catch (e) {}
   var autoOn = false, autoAlt = 0, autoHdg = 0, autoSeq = '0';
@@ -217,7 +223,7 @@
   var fieldAt = 0;
   var manSeen = 0;
   var mis = null, misGo = false, misStars = []; try { misStars = JSON.parse(localStorage.flyMis || '[]'); } catch (e) {}
-  function go(i) { if (!misGo) mis = null; rep = null; if (tape && tape.length > 30) lastTape = tape; tape = [];
+  function go(i) { if (!misGo) mis = null; rep = null; hx = hy = 0; rqReset(true); if (tape && tape.length > 30) lastTape = tape; tape = [];
     spot = F.clamp(i | 0, 0, SPOTS.length - 1); var p = SPOTS[spot], base = B && B.flat ? 0 : p.elev;
     if (p.land || p.final) useField(p.f || 0); else { var nb = 0, nd = 1e12; FIELDS.forEach(function (f, k) { var d = Math.hypot(p.lat - f.lat1, p.lon - f.lon1); if (d < nd) { nd = d; nb = k; } }); useField(nb); }
     RW.elev = base;
@@ -283,7 +289,12 @@
   function input(dt) {
     var p = ('' + L.poll()).split(','), inp = { x: 0, y: 0, thr: null, level: false, gear: null, flaps: null, brake: false };
     if (p[8] === '1') { inp.x = p[0] / 100; inp.y = p[1] / 100; }
-    else if (!menu) { inp.x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); inp.y = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0); }
+    else if (!menu) { var dx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), dy = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+      // a remote has only buttons, so each press moves the stick a little and it stays where it is put, as a trimmed aircraft holds its bank and its nose;
+      // a short press is a small step, a long one moves faster, and pressing back the other way stops at the middle
+      if (s.onGround) { hx = 0; lockX = false; holdX = 0; inp.x = dx; } else { hx = nudge(hx, dx, dt, 0, 0.05, 0.32, 0.9); inp.x = hx; }
+      hy = nudge(hy, dy, dt, 1, 0.09, 0.28, 0.7); if (s.onGround && !dy) hy *= Math.max(0, 1 - dt * 3); inp.y = hy; }
+    else { hx = hy = 0; }
     if (kthrP != null && p[2] !== kthrP) { kthrP = null; kthr = null; }
     if (+p[2] >= 0 && kthrP == null) inp.thr = p[2] / 100;
     try { var gp = navigator.getGamepads && navigator.getGamepads()[0];          // a game controller, where one is plugged in: left stick to steer, right stick's height for the engine
@@ -303,6 +314,7 @@
     autoFly(inp);
     if (klevel) { klevel = false; inp.level = true; }
     if (p[3] !== lvlSeq) { lvlSeq = p[3]; inp.level = true; }
+    if (inp.level) { hx = hy = 0; }
     if (p[4] !== goSeq) { goSeq = p[4]; if (+p[5] >= SPOTS.length) startMission(+p[5] - SPOTS.length); else go(+p[5]); menu = false; showMenu(); kgear = kflap = null; inp.gear = inp.flaps = null; }
     var m = p[6] === '1'; if (p[8] === '1' && m !== menu) { menu = m; menuAt = 0; showMenu(); }
     if (p[14] !== undefined && p[14] !== mapSeq) { if (mapSeq !== '0' || p[14] !== '0') mapMode = (mapMode + 1) % 3; mapSeq = p[14]; }
@@ -337,7 +349,7 @@
     shake *= Math.exp(-dt * 3.2); sound();
     if (crashAt && now - crashAt > 4200) { crashAt = 0; if (mis && mis.i === 0 && mis.step >= 3) { var keep = mis; misGo = true; try { go(5); } finally { misGo = false; } mis = keep; mis.step = 3; mis.touch = s.touch; } else if (mis && mis.i === 7) startMission(7, true); else if (mis && mis.i === 5) { var keep5 = mis; misGo = true; try { go(LEGS[mis.step][2]); } finally { misGo = false; } mis = keep5; mis.wait = false; mis.touch = s.touch; flewLeg = false; } else if (mis) startMission(mis.i, true); else go(spot); }
     if (s.manDone !== manSeen) { if (s.manDone > (manSeen || 0)) { var gain = s.manLast === 'loop' ? 300 : 100; points += gain; ping(); say2((s.manLast === 'loop' ? '➰ ' + T.loopt : '🌀 ' + T.rollt) + '  +' + gain); if (mis && mis.i === 8) mis[s.manLast] = (mis[s.manLast] || 0) + 1; } manSeen = s.manDone; }
-    underBridge(now); mission(now, dt); birds(now, dt); traffic(now); radios(now);
+    underBridge(now); mission(now, dt); birds(now, dt); traffic(now); radios(now); if (!rep) rqLogic(now);
     // lined up with the runway and coming down toward it: the captain speaks to the cabin, once for each approach
     if (ready && ap && ap.show && !s.onGround && ap.dist < 9300 && ap.dist > 1500 && s.alt - RW.elev < 1300 && (!mis || mis.i === 5) && calm(now)) { if (!said.apc) { said.apc = true; again(APCLIP[RW.id]); } }
     else if (said.apc && !s.onGround && (!ap || !ap.show) && !speaking()) said.apc = false;
@@ -406,15 +418,44 @@
       if (dkm < 6 && Math.abs(dz) < 350) { warn('w_traffic', 15000, T.traffic); return; } } }
 
   /* ---- the radio: what the tower and the controllers say to the plane, with the real wind and pressure in it ---- */
+  // The recorded radio calls of a landing (Arabic). One channel: a call never overlaps another, leaves at least a second and a half before the next,
+  // waits for the captain's announcement to end, and lowers the engines and wind under it. Each is said once in an approach.
+  var RLINE = { pilot_final: 'اقتراب عمّان، الرحلة اثنان ثمانية واحد، على النهائي، المدرج ثلاثة ثلاثة.', atc_clearance: 'الرحلة اثنان ثمانية واحد، الرياح اثنان خمسة صفر درجة، خمس عقد، المدرج ثلاثة ثلاثة، مسموح بالهبوط.', pilot_readback: 'مسموح بالهبوط، المدرج ثلاثة ثلاثة، الرحلة اثنان ثمانية واحد.',
+    atc_reduce_speed: 'الرحلة اثنان ثمانية واحد، خفّض سرعة الاقتراب إلى الحد الأدنى.', pilot_may_goaround: 'الرحلة اثنان ثمانية واحد، قد نضطر إلى التحليق مرة أخرى.', atc_missed_approach: 'الرحلة اثنان ثمانية واحد، في هذه الحالة تابع منهج التحليق المجدد، واتصل بالاقتراب على واحد واحد ثمانية فاصلة ثمانية.',
+    pilot_continue: 'الرحلة اثنان ثمانية واحد، سنتابع الاقتراب.', atc_expect_late: 'الرحلة اثنان ثمانية واحد، مفهوم، توقع تصريح الهبوط متأخرًا.', pilot_copy: 'مفهوم، ننتظر التصريح، الرحلة اثنان ثمانية واحد.',
+    atc_vacate_ground: 'الرحلة اثنان ثمانية واحد، أخلِ المدرج من المخرج الثالث، واتصل بالأرضية على واحد واحد تسعة فاصلة سبعة.', pilot_ground_readback: 'المخرج الثالث، الأرضية واحد واحد تسعة فاصلة سبعة، الرحلة اثنان ثمانية واحد.', atc_taxi_stand: 'الرحلة اثنان ثمانية واحد، توجّه إلى الموقف خمسة عشر، طاب يومك.' };
+  var RQ = { q: [], cur: null, endAt: -1e9, startAt: 0, done: {}, min: 1e9, dec: 0, wasG: true, tdAt: 0, log: [] };
+  function rqReset(hard) { if (!RQ) return; RQ.q = []; RQ.done = {}; RQ.min = 1e9; RQ.dec = 0; if (hard && RQ.cur) { try { RQ.cur.pause(); } catch (e) {} RQ.cur = null; } }
+  function rqBusy() { return !!RQ.cur || RQ.q.length > 0; }
+  function rqAdd(name, gap) { if (RQ.done[name]) return; RQ.done[name] = 1; RQ.q.push({ n: name, gap: Math.max(1.5, gap || 1.5) }); }
+  function rqTick(now) {
+    if (RQ.cur) { var a = RQ.cur; if (a.ended || a.error || RQ.err || now - RQ.startAt > 14000 || (a.paused && now - RQ.startAt > 1500)) { RQ.cur = null; RQ.endAt = now; } return; }
+    if (!RQ.q.length || now - RQ.endAt < RQ.q[0].gap * 1000) return;
+    if (speaking()) { if (!RQ.waitAt) RQ.waitAt = now; if (now - RQ.waitAt < 4000) return; hush(); }          // the captain is given a few seconds to finish speaking to the cabin; then the radio takes the air
+    RQ.waitAt = 0;
+    var e = RQ.q.shift(); RQ.log.push(e.n); if (RQ.log.length > 40) RQ.log.shift(); if (!sndOn) { RQ.endAt = now - 1000; return; }
+    try { var c = clips['r:' + e.n] || (clips['r:' + e.n] = new Audio(e.n + '.mp3')); RQ.err = false; c.onerror = function () { RQ.err = true; }; c.currentTime = 0; c.volume = 1; var pr = c.play(); if (pr && pr.catch) pr.catch(function () { RQ.err = true; }); RQ.cur = c; RQ.startAt = now; radioMsg = RLINE[e.n]; radioAt = now; } catch (x) { RQ.endAt = now; } }
+  function rqLogic(now) { if (!AR || !ready || !ap || !s) return; rqTick(now);
+    var agl = s.alt - (groundH == null ? RW.elev : groundH), d = ap.dist, fin = !s.onGround && ap.show && agl < 1500, vref = s.vstall * 1.3, idle = !rqBusy();
+    if (s.onGround) { if (!RQ.wasG) { RQ.wasG = true; RQ.tdAt = now; } } else RQ.wasG = false;
+    if (fin && d < 19000 && d > 3000 && s.gearWant > 0.5 && Math.abs(ap.cross) < d * 0.27 + 150 && !RQ.done.pilot_final) { rqAdd('pilot_final'); rqAdd('atc_clearance', 5); rqAdd('pilot_readback', 1.8); RQ.min = agl; }          // on the final approach, wheels down, lined up
+    if (RQ.done.pilot_final && !s.onGround) { RQ.min = Math.min(RQ.min, agl); if (agl > RQ.min + 220 && s.vs > 2) { rqReset(false); return; } }          // climbing away again: a go-around, and the next approach starts afresh
+    if (!s.onGround && (agl > 1700 || !ap.show) && idle && RQ.done.pilot_final) rqReset(false);
+    if (fin && idle && RQ.done.pilot_readback && d < 5500 && d > 1500 && s.v > vref + 7.7) rqAdd('atc_reduce_speed');          // fifteen knots too fast inside three miles
+    if (fin && idle && RQ.done.pilot_readback && !RQ.done.pilot_may_goaround && d < 4500 && d > 600 && agl < 400 && (Math.abs(ap.cross) > 130 || s.v > vref + 15 || s.vs < -9 || s.gearWant < 0.5)) { rqAdd('pilot_may_goaround'); rqAdd('atc_missed_approach', 2); RQ.dec = 1; }          // not settled close in: it may have to go round
+    else if (RQ.dec === 1 && idle && now - RQ.endAt > 2500) { RQ.dec = 2; if (!s.onGround && s.vs < 1.5) { rqAdd('pilot_continue'); rqAdd('atc_expect_late', 2); rqAdd('pilot_copy', 1.5); } }          // still coming down: it carries on
+    if (s.onGround && hasFlown && ap.on && now - RQ.tdAt > 3000 && s.v < 31 && !RQ.done.atc_vacate_ground) { rqAdd('atc_vacate_ground'); rqAdd('pilot_ground_readback', 2); }          // rolling out, below sixty knots
+    if (s.onGround && RQ.done.pilot_ground_readback && idle && !RQ.done.atc_taxi_stand && (s.v < 3 || Math.abs(ap.cross) > 40)) rqAdd('atc_taxi_stand'); }          // off the runway, or stopped
+  window.flyRadio = function () { return { log: RQ.log.slice(), busy: rqBusy(), done: Object.keys(RQ.done), q: RQ.q.length, cur: !!RQ.cur, sp: speaking(), st: ap ? [ap.show, Math.round(ap.dist), Math.round(ap.cross), s.gearWant, ready, AR, sndOn] : null }; };
   var radioMsg = '', radioAt = 0, radioDone = {}, atisAt = 0, CALL = AR ? 'لمّة واحد صفر واحد' : 'Lamma one zero one';
   function radio(text) { radioMsg = text; radioAt = performance.now(); try { if (AC && sndOn) { var o = AC.createOscillator(), g2 = AC.createGain(); o.type = 'square'; o.frequency.value = 1250; g2.gain.setValueAtTime(0.05, AC.currentTime); g2.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.09); o.connect(g2); g2.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.1); } } catch (e) {} voice(text); }
   function windSay(w) { var d = Math.round((w ? w.dir : 0) / 10) * 10, k = Math.round((w ? w.spd : 0) * 1.944); return k < 2 ? mTxt('الريح هادئة', 'wind calm') : mTxt('الريح ' + d + ' درجة ' + k + ' عقدة', 'wind ' + d + ' degrees ' + k + ' knots'); }
   function rwyName() { return ('0' + (Math.round(((ap ? ap.hdg : RWH) / D + 360) % 360 / 10) || 36)).slice(-2); }
-  function radios(now) { if (!ready || !sndOn || speaking() || now - radioAt < 9000) return; var w = wxNow(), agl = s.alt - (groundH == null ? RW.elev : groundH), fld = AR ? RW.ar : RW.en, twr = mTxt('برج ', '') + fld + mTxt('', ' tower');
+  function radios(now) { if (!ready || !sndOn || speaking() || rqBusy() || now - radioAt < 9000) return; var w = wxNow(), agl = s.alt - (groundH == null ? RW.elev : groundH), fld = AR ? RW.ar : RW.en, twr = mTxt('برج ', '') + fld + mTxt('', ' tower');
     if (s.onGround && ap && ap.on && s.thr > 0.3 && s.v < 30 && !hasFlown && !radioDone.to) { radioDone.to = 1; radio(twr + mTxt('، ' + CALL + '، ' + windSay(w) + '، المدرج ' + rwyName() + '، مسموح الإقلاع', ', ' + CALL + ', ' + windSay(w) + ', runway ' + rwyName() + ', cleared for take-off')); }
     else if (hasFlown && !s.onGround && agl > 600 && !radioDone.dep && radioDone.to) { radioDone.dep = 1; radio(mTxt(CALL + '، اتصل بمراقبة الاقتراب. رحلة موفقة', CALL + ', contact approach. Good day')); }
-    else if (!s.onGround && ap && ap.show && ap.dist < 12000 && ap.dist > 2500 && agl < 1500 && s.gearWant > 0.5 && Math.abs(ap.cross) < 1500 && !radioDone.land) { radioDone.land = 1; radio(twr + mTxt('، ' + CALL + '، ' + windSay(w) + '، المدرج ' + rwyName() + '، مسموح الهبوط' + (view.wet ? '. انتبه، المدرج مبلول' : ''), ', ' + CALL + ', ' + windSay(w) + ', runway ' + rwyName() + ', cleared to land' + (view.wet ? '. Caution, the runway is wet' : ''))); }
-    else if (s.onGround && hasFlown && ap && ap.on && s.v < 9 && !radioDone.gate) { radioDone.gate = 1; radio(mTxt(CALL + '، أهلاً بكم في ' + fld + '. اتجه إلى موقف الطائرات', CALL + ', welcome to ' + fld + '. Taxi to the stand')); }
+    else if (!s.onGround && ap && ap.show && ap.dist < 12000 && ap.dist > 2500 && agl < 1500 && s.gearWant > 0.5 && Math.abs(ap.cross) < 1500 && !radioDone.land && !AR) { radioDone.land = 1; radio(twr + mTxt('، ' + CALL + '، ' + windSay(w) + '، المدرج ' + rwyName() + '، مسموح الهبوط' + (view.wet ? '. انتبه، المدرج مبلول' : ''), ', ' + CALL + ', ' + windSay(w) + ', runway ' + rwyName() + ', cleared to land' + (view.wet ? '. Caution, the runway is wet' : ''))); }
+    else if (s.onGround && hasFlown && ap && ap.on && s.v < 9 && !radioDone.gate && !AR) { radioDone.gate = 1; radio(mTxt(CALL + '، أهلاً بكم في ' + fld + '. اتجه إلى موقف الطائرات', CALL + ', welcome to ' + fld + '. Taxi to the stand')); }
     else if (!s.onGround && agl > 1500 && now - atisAt > 240000 && w) { atisAt = now; radio(mTxt('نشرة الطقس: ' + windSay(w) + '، مدى الرؤية ' + Math.max(1, Math.round(w.vis / 1000)) + ' كيلومتر، الحرارة ' + Math.round(w.temp) + ' درجة، الضغط ' + Math.round(w.qnh) + ' هكتوباسكال', 'Weather: ' + windSay(w) + ', visibility ' + Math.max(1, Math.round(w.vis / 1000)) + ' kilometres, temperature ' + Math.round(w.temp) + ', pressure ' + Math.round(w.qnh) + ' hectopascals')); }
     if (!ap || !ap.show) radioDone.land = 0; if (!s.onGround && agl > 900) radioDone.gate = 0; }
 
@@ -738,7 +779,7 @@
   function sound() {
     if (!au) { audio(); if (!au) return; }
     var t = AC.currentTime, k = 0.09, set = function (p, v) { p.setTargetAtTime(v, t, k); }, sp = F.clamp(s.v / F.VMAX, 0, 1.1);
-    set(au.master.gain, sndOn && ready ? (speaking() ? 0.3 : 0.85) : 0);
+    if (!!(RQ && RQ.cur) !== duckOn) { duckOn = !duckOn; duckAt = t; } au.master.gain.setTargetAtTime(sndOn && ready ? (speaking() ? 0.3 : duckOn ? 0.43 : 0.85) : 0, t, duckOn ? 0.05 : 0.1);          // under a radio call the engines and wind drop by half (6 dB) in about 150 ms, and come back in 300
     set(au.roar.f.frequency, 170 + s.thr * 560); set(au.roar.g.gain, 0.05 + s.thr * 0.24); set(au.rumble.g.gain, 0.12 + s.thr * 0.3 + (s.onGround ? Math.min(0.3, s.v / 250) : 0));
     set(au.o1.frequency, 190 + s.thr * 1250); set(au.o2.frequency, 290 + s.thr * 1900); set(au.whine.g.gain, 0.003 + s.thr * 0.018);
     set(au.wind.g.gain, sp * sp * 0.28 + (s.gear * 0.05 + s.flapPos * 0.03) * sp);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.74
+
+Flight simulator: the landing on the radio, and a remote that steers gently.
+
+- **Twelve recorded radio calls for the landing** (Arabic): the pilot reports on final, the tower clears the landing and
+  the pilot reads it back; "reduce speed" when fifteen knots too fast inside three miles; the go-around exchange when
+  the approach is not settled close in, and "we will continue" if the plane keeps coming down; after touchdown, the
+  runway exit, the read-back and the stand. One call at a time with at least a second and a half between, each once
+  in an approach; a go-around or a new start begins again. The engines and wind drop by half under a call, and the
+  captain's announcement gives way to the radio. The words also show in the radio box.
+- **The remote steers in small steps that stay**: a short press banks about three degrees or moves the nose under a
+  degree, and the plane holds it, as a trimmed aircraft does; holding the button moves faster; pressing back the other
+  way stops at level. The level button centres everything. On the runway the arrows still steer directly.
+
 ## 3.73
 
 Flight simulator: the airliner now descends the way an aircraft does.
