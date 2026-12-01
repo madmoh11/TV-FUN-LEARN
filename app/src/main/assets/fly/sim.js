@@ -17,7 +17,7 @@
   var SPOTS = [
     { ar: 'مطار الملكة علياء: الإقلاع', en: 'Queen Alia airport: take-off', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, land: true },
     { ar: 'أبراج العبدلي والبوليفارد', en: 'Abdali towers and the Boulevard', lat: 31.9634, lon: 35.9065, elev: 940, hdg: 35 },
-    { ar: 'جسر عبدون', en: 'Abdoun Bridge', lat: 31.9482, lon: 35.8825, elev: 880, hdg: 60 },
+    { ar: 'جسر عبدون', en: 'Abdoun Bridge', lat: 31.9400, lon: 35.8885, elev: 885, hdg: 60 },
     { ar: 'جبل القلعة ووسط البلد', en: 'The Citadel and downtown', lat: 31.9544, lon: 35.9349, elev: 850, hdg: 100 },
     { ar: 'البحر الميت', en: 'The Dead Sea', lat: 31.5590, lon: 35.4732, elev: -430, hdg: 250 },
     { ar: 'مطار الملكة علياء: الهبوط', en: 'Queen Alia airport: landing', lat: 31.7225, lon: 35.9932, elev: 719, hdg: 80, final: true },
@@ -25,7 +25,11 @@
     { ar: 'مطار العقبة: الإقلاع', en: 'Aqaba airport: take-off', lat: 29.611, lon: 35.018, elev: 53, hdg: 19, land: true, f: 2 },
     { ar: 'سارية العلم ورغدان', en: 'The great flagpole', lat: 31.9689, lon: 35.9356, elev: 856, hdg: 60 },
     { ar: 'قلعة عجلون', en: 'Ajloun Castle', lat: 32.3253, lon: 35.7274, elev: 992, hdg: 330 },
-    { ar: 'البتراء: الدير', en: 'Petra: the Monastery', lat: 30.3382, lon: 35.4310, elev: 1064, hdg: 200 }];
+    { ar: 'البتراء: الدير', en: 'Petra: the Monastery', lat: 30.3382, lon: 35.4310, elev: 1064, hdg: 200 },
+    { ar: 'جرش', en: 'Jerash', lat: 32.2775, lon: 35.8907, elev: 561, hdg: 10 },
+    { ar: 'قلعة الشوبك', en: 'Shobak Castle', lat: 30.5315, lon: 35.5608, elev: 1345, hdg: 180 },
+    { ar: 'قصر الخرّانة', en: 'Qasr Kharana', lat: 31.7289, lon: 36.4628, elev: 654, hdg: 90 },
+    { ar: 'العقبة: القلعة والسارية', en: 'Aqaba: the fort and the flag', lat: 29.5214, lon: 35.0015, elev: 12, hdg: 200 }];
   /* Queen Alia's northern runway, 08L/26R: both ends, from the OurAirports data (public domain). 3,660 m long and 61 m wide. */
   var FIELDS = [{ id: 'OJAI', ar: 'مطار الملكة علياء', en: 'Queen Alia', lat1: 31.7267, lon1: 35.9696, lat2: 31.7322, lon2: 36.0075, elev: 719, width: 61 },
     { id: 'OJAM', ar: 'مطار ماركا', en: 'Marka', lat1: 31.9663, lon1: 35.9760, lat2: 31.9791, lon2: 36.0072, elev: 779, width: 45 },          // Amman's city airport, runway 06/24, 3,275 m
@@ -78,10 +82,14 @@
   var APCLIP = { OJAI: 'captain', OJAM: 'marka_approach', OJAQ: 'aqaba_approach' }, LANDCLIP = { OJAI: 'landed', OJAM: 'marka_landed', OJAQ: 'aqaba_landed' };
   var AREAS = [{ clip: 'karak', card: 'karak', ar: 'قلعة الكرك', en: 'Karak Castle', lat: 31.1805, lon: 35.7013, r: 8000, elev: 950, high: true }, { clip: 'petra', card: 'petra', ar: 'البتراء', en: 'Petra', lat: 30.3382, lon: 35.4310, r: 17000, elev: 1000, high: true },
     { clip: 'wadirum', ar: 'وادي رم', en: 'Wadi Rum', lat: 29.58, lon: 35.42, r: 22000, elev: 950, high: true }, { clip: 'redsea', ar: 'البحر الأحمر', en: 'The Red Sea', lat: 29.5, lon: 34.97, r: 24000, elev: 0, high: true },
-    { clip: 'abdali', card: 'abdali', ar: 'العبدلي', en: 'Abdali', lat: 31.9634, lon: 35.9065, r: 1500, elev: 940 }, { clip: 'abdoun', ar: 'جسر عبدون', en: 'Abdoun Bridge', lat: 31.9482, lon: 35.8825, r: 1300, elev: 880 },
+    { clip: 'abdali', card: 'abdali', ar: 'العبدلي', en: 'Abdali', lat: 31.9634, lon: 35.9065, r: 1500, elev: 940 }, { clip: 'abdoun', ar: 'جسر عبدون', en: 'Abdoun Bridge', lat: 31.9400, lon: 35.8885, r: 1300, elev: 885 },
     { clip: 'downtown', ar: 'وسط البلد', en: 'Downtown', lat: 31.9544, lon: 35.9349, r: 1700, elev: 850 }, { clip: 'deadsea', card: 'deadsea', ar: 'البحر الميت', en: 'The Dead Sea', lat: 31.56, lon: 35.48, r: 13000, elev: -430 },
     { card: 'mosque', ar: 'مسجد الملك عبدالله الأول', en: 'King Abdullah I Mosque', lat: 31.9611, lon: 35.9130, r: 700, elev: 870 }, { card: 'flag', ar: 'سارية العلم', en: 'The great flagpole', lat: 31.9689, lon: 35.9356, r: 1500, elev: 856 },
-    { card: 'jgate', ar: 'بوابة الأردن', en: 'Jordan Gate', lat: 31.9623, lon: 35.8689, r: 1500, elev: 1000 }, { card: 'ajloun', ar: 'قلعة عجلون', en: 'Ajloun Castle', lat: 32.3253, lon: 35.7274, r: 5000, elev: 992, high: true }];
+    { card: 'jgate', ar: 'بوابة الأردن', en: 'Jordan Gate', lat: 31.9623, lon: 35.8689, r: 1500, elev: 1000 }, { card: 'ajloun', ar: 'قلعة عجلون', en: 'Ajloun Castle', lat: 32.3253, lon: 35.7274, r: 5000, elev: 992, high: true },
+    { ar: 'المدرج الروماني', en: 'The Roman Theatre', lat: 31.9516, lon: 35.9394, r: 600, elev: 760 }, { ar: 'جبل القلعة: معبد هرقل', en: 'The Citadel: Temple of Hercules', lat: 31.9545, lon: 35.9345, r: 500, elev: 825 },
+    { ar: 'جرش', en: 'Jerash', lat: 32.2775, lon: 35.8907, r: 4000, elev: 561, high: true }, { ar: 'الخزنة', en: 'The Treasury', lat: 30.3221, lon: 35.4515, r: 2500, elev: 1011 },
+    { ar: 'قلعة الشوبك', en: 'Shobak Castle', lat: 30.5315, lon: 35.5608, r: 5000, elev: 1345, high: true }, { ar: 'قلعة العقبة وسارية الثورة العربية', en: 'Aqaba fort and the Arab Revolt flag', lat: 29.5214, lon: 35.0015, r: 3000, elev: 12 },
+    { ar: 'قصر الخرّانة', en: 'Qasr Kharana', lat: 31.7289, lon: 36.4628, r: 5000, elev: 654, high: true }];
   /* A landmark's card: its name, and a picture of it where the app carries one, shown for a few seconds as the plane arrives. */
   var card = null, cardImgs = {};
   function showCard(a) { card = { a: a, t: performance.now() }; if (a.card && cardImgs[a.card] === undefined) { var im = new Image(); cardImgs[a.card] = null; im.onload = function () { cardImgs[a.card] = im; }; im.onerror = function () { cardImgs[a.card] = false; }; im.src = 'cards/' + a.card + '.jpg'; } }
@@ -307,14 +315,17 @@
   /* ---- the cockpit, drawn after the one in the Children's Museum's airliner: a dark shield with a row of lit square buttons, slim window posts, and a panel of round dials ---- */
 
   /* ---- missions: each is a short list of steps, every step a sentence for the pilot and a test of the plane that says when it is done ---- */
-  var MIS = [{ ar: 'رخصة الطيار', en: 'Pilot licence' }, { ar: 'جولة عمّان', en: 'Tour of Amman' }, { ar: 'رحلة البحر الميت', en: 'Dead Sea run' }, { ar: 'هبوط صعب', en: 'Hard landing' }, { ar: 'طوارئ: محرك معطّل', en: 'Emergency: engine out' }, { ar: 'جولة الأردن: ثلاثة مطارات', en: 'Round Jordan: three airports' }];
+  var MIS = [{ ar: 'رخصة الطيار', en: 'Pilot licence' }, { ar: 'جولة عمّان', en: 'Tour of Amman' }, { ar: 'رحلة البحر الميت', en: 'Dead Sea run' }, { ar: 'هبوط صعب', en: 'Hard landing' }, { ar: 'طوارئ: محرك معطّل', en: 'Emergency: engine out' }, { ar: 'جولة الأردن: ثلاثة مطارات', en: 'Round Jordan: three airports' }, { ar: 'جولة المعالم', en: 'The landmarks' }];
+  var VISIT = [['المدرج الروماني', 'The Roman Theatre', 31.9516, 35.9394], ['جبل القلعة', 'The Citadel', 31.9545, 35.9345], ['جسر عبدون', 'Abdoun Bridge', 31.9400, 35.8885], ['سارية العلم', 'The great flagpole', 31.9689, 35.9356], ['مسجد الملك عبدالله', 'King Abdullah I Mosque', 31.9611, 35.9130],
+    ['جرش', 'Jerash', 32.2775, 35.8907], ['قلعة عجلون', 'Ajloun Castle', 32.3253, 35.7274], ['قصر الخرّانة', 'Qasr Kharana', 31.7289, 36.4628], ['قلعة الكرك', 'Karak Castle', 31.1804, 35.7013], ['قلعة الشوبك', 'Shobak Castle', 30.5315, 35.5608], ['الخزنة في البتراء', 'The Treasury at Petra', 30.3221, 35.4515], ['قلعة العقبة', 'Aqaba fort', 29.5214, 35.0015]];
+  var visited = []; try { visited = JSON.parse(localStorage.flyVisit || '[]'); } catch (e) {}
   var LEGS = [[0, 1, 0], [1, 2, 6], [2, 0, 7]];          // each leg: the airport left, the airport to land at, and the place of the list that stands the plane on the first one's runway
   var RINGS = [[31.9634, 35.9065], [31.975, 35.935], [31.962, 35.962], [31.938, 35.955], [31.932, 35.925], [31.9482, 35.8825]], RINGALT = 1300;
   function mTxt(ar, en) { return AR ? ar : en; }
   var flewLeg = false;
   function far(lat, lon) { return Math.hypot((s.lat - lat * D) * 6371000, (s.lon - lon * D) * 6371000 * Math.cos(s.lat)); }
   function startMission(i, same) { i = F.clamp(i | 0, 0, MIS.length - 1); var hv = mis && mis.i === 3 ? mis.variant - (same ? 1 : 0) : -1; misGo = true;
-    try { go(i === 0 || i === 2 || i === 5 ? 0 : i === 1 ? 2 : 5); } finally { misGo = false; }
+    try { go(i === 0 || i === 2 || i === 5 ? 0 : i === 1 ? 2 : i === 6 ? 3 : 5); } finally { misGo = false; }
     mis = { i: i, step: 0, t0: performance.now(), hold: 0, touch: s.touch, note: '', noteUntil: 0, tgt: null, text: '', done: false };
     if (i === 1) { s.thr = 0.3; s.v = 120; s.alt = RINGALT; kthr = 0.3; }
     if (i === 3) { mis.variant = (hv + 1) % 3; if (mis.variant === 0) mis.wind = [(RWH / D + 80) % 360, 15]; else if (mis.variant === 1) mis.fog = 3200; else mis.sun = -25; }
@@ -353,6 +364,13 @@
         if (okLand && onIt && flewLeg) { mis.best.push(Math.max(0, lastScore)); flewLeg = false; if (mis.step === LEGS.length - 1) { var avg = mis.best.reduce(function (a, b) { return a + b; }, 0) / mis.best.length; mWin(avg >= 75 ? 3 : avg >= 50 ? 2 : 1); } else { mis.wait = true; mNote(T.mnext, 2500); } }
         else if (landed && !s.onGround) { } else if (landed && okLand && !onIt && flewLeg) mNote(mTxt('هذا مش المطار المطلوب', 'That is not the airport asked for'), 3000); }
       if (!s.onGround && agl > 200) flewLeg = true; }
+    else if (mis.i === 6) { // the landmarks: fly low over each, in any order; what has been seen is kept from one flight to the next
+      var seen = 0, near = -1, nd = 1e12; if (mis.step === 0) { mis.step = 1; if (VISIT.every(function (q, k) { return visited[k]; })) visited = []; }
+      VISIT.forEach(function (q, k) { if (visited[k]) { seen++; return; } var d = far(q[2], q[3]); if (d < nd) { nd = d; near = k; } });
+      if (near >= 0 && nd < 900 && agl < 1300 && !s.onGround) { visited[near] = 1; seen++; try { localStorage.flyVisit = JSON.stringify(visited); } catch (e) {} ping();
+        var st = seen >= VISIT.length ? 3 : seen >= 8 ? 2 : seen >= 4 ? 1 : 0; if (seen >= VISIT.length) { mWin(3); return; } if (st > (misStars[6] || 0)) { misStars[6] = st; try { localStorage.flyMis = JSON.stringify(misStars); } catch (e) {} }
+        mNote('✓ ' + mTxt(VISIT[near][0], VISIT[near][1]) + '  (' + seen + ' / ' + VISIT.length + ')' + (st ? '  ' + '⭐⭐⭐'.slice(0, st) : ''), 4500); near = -1; }
+      if (near >= 0) { mis.tgt = { lat: VISIT[near][2], lon: VISIT[near][3], alt: 0, r: 0 }; mis.text = mTxt('طِر فوق المعالم على ارتفاع منخفض: ' + seen + ' من ' + VISIT.length + '. الأقرب: ' + VISIT[near][0], 'Fly low over the landmarks: ' + seen + ' of ' + VISIT.length + '. Nearest: ' + VISIT[near][1]); } }
     else { // one engine gone: little power, and a long way to the runway
       mis.text = mTxt('محرك معطّل! أقصى قوة 20%. وصّل المدرج واهبط', 'An engine has failed! 20% power at most. Reach the runway and land') + '  •  ' + (Math.max(0, ap ? ap.dist : 0) / 1000).toFixed(1) + ' ' + T.km;
       if (okLand) mWin(mLandStars()); else if (landed) { startMission(4); mNote(T.mfail, 3000); } }
@@ -376,7 +394,7 @@
   var voxOn = true, voxSaid = '', voxUntil = 0, voxAt = 0; try { voxOn = localStorage.flyVox !== '0'; } catch (e) {}
   var VOX = [[/عجل|دولاب|دواليب|wheel|gear/, function () { kgear = !(s.gearWant > 0.5); }], [/قلاب|فلاب|flap/, function () { kflap = (s.flaps + 1) % 3; }], [/فرامل|فرمل|بريك|brake/, function () { kbrake = !kbrake; }],
     [/قمر|كابينه|cockpit/, function () { camMode = 1; }], [/كامير|camera/, nextCam], [/خريط|خارط|map/, function () { mapMode = (mapMode + 1) % 3; }], [/توازن|استقام|عدل|level/, function () { klevel = true; }],
-    [/الاردن|مطارات|jordan/, function () { startMission(5); }], [/علم|ساري|flag/, function () { go(8); }], [/عجلون|ajloun/, function () { go(9); }], [/بترا|petra/, function () { go(10); }], [/مارك|marka/, function () { go(6); }], [/العقب|aqaba/, function () { go(7); }], [/رخص|licen/, function () { startMission(0); }], [/جول|tour/, function () { startMission(1); }], [/طوار|emergency/, function () { startMission(4); }], [/هبوط صعب|hard landing/, function () { startMission(3); }], [/رحل|trip/, function () { startMission(2); }],
+    [/معالم|landmark/, function () { startMission(6); }], [/جرش|jerash/, function () { go(11); }], [/شوبك|shobak/, function () { go(12); }], [/خران|kharan/, function () { go(13); }], [/الاردن|مطارات|jordan/, function () { startMission(5); }], [/علم|ساري|flag/, function () { go(8); }], [/عجلون|ajloun/, function () { go(9); }], [/بترا|petra/, function () { go(10); }], [/مارك|marka/, function () { go(6); }], [/العقب|aqaba/, function () { go(7); }], [/رخص|licen/, function () { startMission(0); }], [/جول|tour/, function () { startMission(1); }], [/طوار|emergency/, function () { startMission(4); }], [/هبوط صعب|hard landing/, function () { startMission(3); }], [/رحل|trip/, function () { startMission(2); }],
     [/طيار ال|الالي|autopilot/, function () { autoSet(); }], [/نهار|daytime/, function () { setTime(1); }], [/ليل|night/, function () { setTime(2); }], [/اقلاع|take ?off/, function () { go(0); }], [/هبوط|نزول|landing/, function () { go(5); }], [/عبدلي|بوليفارد|abdali/, function () { go(1); }], [/عبدون|abdoun/, function () { go(2); }], [/قلع|وسط البلد|citadel|downtown/, function () { go(3); }], [/البحر|الميت|dead sea/, function () { go(4); }],
     [/اقصى|فل|كامل|full/, function () { engine(1); }], [/اقوى|زود|زيد|اسرع|سرع|faster|more/, function () { engine(0.2); }], [/اخف|خفف|ابطا|هدي|slower|less/, function () { engine(-0.2); }], [/وقف المحرك|طفي|idle/, function () { engine(-1); }]];
   window.flyEar = function (on) { if (on) { voxSaid = T.hear; voxUntil = performance.now() + 6000; ping(); } else if (voxSaid === T.hear) voxUntil = 0; };

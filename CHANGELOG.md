@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.68
+
+Flight simulator: more of Jordan's landmarks, and a mission to see them.
+
+- **Eight more landmarks as models** (light engine), built by `tools/make_landmarks.py` from OpenStreetMap outlines:
+  Amman's Roman theatre; the Citadel's Temple of Hercules and domed Umayyad hall; Abdoun Bridge with its three masts,
+  now at its true place; Jerash's oval plaza, colonnaded street, Hadrian's arch and temples; the Treasury at Petra;
+  Shobak Castle; Aqaba's fort with the flag of the Great Arab Revolt on its 130 m pole; and Qasr Kharana in the desert.
+- **Four more places** to fly to: Jerash, Shobak, Qasr Kharana and Aqaba's fort.
+- **A seventh mission, "The landmarks"**: fly low over twelve landmarks, in any order. What has been seen is kept
+  from one flight to the next; four earn a star, eight two, all twelve three.
+
 ## 3.67
 
 Flight simulator: Jordan's landmarks.

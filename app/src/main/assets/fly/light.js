@@ -29,7 +29,7 @@
   }
   var HAZES = [[0.78, 0.86, 0.94], [0.80, 0.72, 0.58], [0.82, 0.84, 0.86], [0.62, 0.66, 0.72]], HAZE = HAZES[0].slice(), fogDist = 60000;          // clear air, dust, fog, rain
   var FOG = 'float d = length(p); vFog = 1.0 - exp(-d * uFog);';
-  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null, flagAt = null, flagBuf = null, winLights = [], roadPts = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
+  var pLand, pFlat, pSky, pPlane, pCloud; var pTower, towers = null, flags = [], flagBuf = null, winLights = [], roadPts = null; var pFull, fullBuf = null, starBuf = null, cityBuf = null, cityAt = 0, cityWhole = false, NIGHT = 0, DIM = [1, 1, 1]; var pTex, pDot, strips = null, stripsAt = 0, asphalt = null, papiBuf = null;
   try {
     pLand = program('attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uVP; uniform vec3 uOff; uniform float uFog; varying vec2 vUv; varying float vFog;\nvoid main(){ vec3 p = aPos + uOff; ' + FOG + ' vUv = aUv; gl_Position = uVP * vec4(p, 1.0); }',
       'uniform sampler2D uTex; uniform vec3 uHaze; varying vec2 vUv; varying float vFog;\nvoid main(){ gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, uHaze, vFog), 1.0); }');
@@ -260,7 +260,7 @@
     function square(cx, cy, r) { return [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]]; }
     var seed = 3; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     j.b.forEach(function (b, bi) { var ox = b.p[0][1] * D * KX, oy = b.p[0][0] * D * R, q = b.p.map(function (c) { return [c[1] * D * KX - ox, c[0] * D * R - oy]; }), v = [], top = b.h + 2, n = q.length, i;
-      if (b.flag) { prism(v, square(0, 0, 0.9), 0, b.h); push(v, ox, oy, b.e, [0.9, 0.9, 0.9]); flagAt = { x: ox, y: oy, e: b.e, h: b.h }; return; }          // the great flagpole: its flag is drawn each frame, flying downwind
+      if (b.flag) { prism(v, square(0, 0, 0.9), 0, b.h); push(v, ox, oy, b.e, [0.9, 0.9, 0.9]); flags.push({ x: ox, y: oy, e: b.e, h: b.h, kind: 1 }); return; }          // the great flagpole: its flag is drawn each frame, flying downwind
       var cx = 0, cy = 0; q.forEach(function (c) { cx += c[0] / n; cy += c[1] / n; });
       if (b.dome) { var dv = [], dr = b.dome[0], dk = b.dome[1], RN = 7, SG = 18, ri, si; function dp(ri, si) { var el = ri / RN * 1.5708, az = si / SG * 6.2832; return [cx + Math.cos(el) * Math.cos(az) * dr, cy + Math.cos(el) * Math.sin(az) * dr, top + Math.sin(el) * dr * dk, Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)]; }
         for (ri = 0; ri < RN; ri++) for (si = 0; si < SG; si++) { var d0 = dp(ri, si), d1 = dp(ri, si + 1), d2 = dp(ri + 1, si + 1), d3 = dp(ri + 1, si); [d0, d1, d2, d0, d2, d3].forEach(function (c) { dv.push(c[0], c[1], c[2], c[3], c[4], c[5]); }); }
@@ -272,6 +272,10 @@
         v.push(a[0], a[1], 0, nx, ny, 0, c[0], c[1], 0, nx, ny, 0, c[0], c[1], top, nx, ny, 0, a[0], a[1], 0, nx, ny, 0, c[0], c[1], top, nx, ny, 0, a[0], a[1], top, nx, ny, 0); }
       ears(q).forEach(function (c) { v.push(c[0], c[1], top, 0, 0, 1); });
       var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); list.push({ b: buf, n: v.length / 6, x: ox, y: oy, e: b.e, col: b.c || tints[bi % tints.length] }); });
+    // the landmarks: each a handful of plain shapes, grouped by colour
+    fetch('landmarks.json').then(function (r) { return r.json(); }).then(function (L) { L.s.forEach(function (m) { var ox = m.lon * D * KX, oy = m.lat * D * R, by = {};
+        m.pr.forEach(function (pr) { var k = pr[0] + ',' + pr[1] + ',' + pr[2], v = by[k] || (by[k] = []), q = []; for (var i = 0; i < pr[5].length; i += 2) q.push([pr[5][i], pr[5][i + 1]]); prism(v, q, pr[3], pr[4]); });
+        for (var k in by) push(by[k], ox, oy, m.e, k.split(',').map(Number)); if (m.flag) flags.push({ x: ox, y: oy, e: m.e, h: m.h, kind: m.flag }); }); }).catch(function (e) { S.error('landmarks: ' + e.message); });
     towers = list; cityBuf = null; }).catch(function (e) { S.error('towers: ' + e.message); });
 
   /* ---- the approach lines: a flat green ribbon down each three-degree path ---- */
@@ -328,16 +332,16 @@
       for (i = 0; i < towers.length; i++) { var tw = towers[i], tdx = tw.x - px, tdy = tw.y - py; if (tdx * tdx + tdy * tdy > 2.5e9) continue; gl.uniform3f(pTower.uOff, tdx, tdy, tw.e - s.alt); gl.uniform3f(pTower.uCol, tw.col[0], tw.col[1], tw.col[2]);
         gl.bindBuffer(gl.ARRAY_BUFFER, tw.b); gl.vertexAttribPointer(pTower.aPos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(pTower.aNor, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, tw.n); }
       gl.disableVertexAttribArray(pTower.aNor); }
-    if (flagAt && Math.hypot(flagAt.x - px, flagAt.y - py) < 25000) { // Jordan's flag on the great pole: 60 m by 30, rippling, flying the way the wind blows
+    flags.forEach(function (flagAt) { if (Math.hypot(flagAt.x - px, flagAt.y - py) > 25000) return; // Jordan's flag on the great pole: 60 m by 30, rippling, flying the way the wind blows
       var fw = Math.hypot(v.we || 0, v.wn || 0), fdx = fw > 0.5 ? v.we / fw : 1, fdy = fw > 0.5 ? v.wn / fw : 0, ft = v.now / 1000, SEG = 14, z1 = flagAt.h - 2, bands = [[], [], [], []];
       function fp(u, zz) { var side = (Math.sin(u * 9 - ft * 4.2) * 2.4 + Math.sin(u * 4.3 - ft * 2.6) * 1.6) * u, droop = u * u * 5 * Math.max(0, 1 - fw / 6); return [fdx * u * 60 - fdy * side, fdy * u * 60 + fdx * side, zz - droop]; }
       function fq(arr, u0, u1, za0, zb0, za1, zb1) { var a = fp(u0, za0), b = fp(u0, zb0), c = fp(u1, zb1), d = fp(u1, za1); arr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); }
-      for (i = 0; i < SEG; i++) { var u0 = i / SEG, u1 = (i + 1) / SEG; fq(bands[0], u0, u1, z1, z1 - 10, z1, z1 - 10); fq(bands[1], u0, u1, z1 - 10, z1 - 20, z1 - 10, z1 - 20); fq(bands[2], u0, u1, z1 - 20, z1 - 30, z1 - 20, z1 - 30);
+      for (var i = 0; i < SEG; i++) { var u0 = i / SEG, u1 = (i + 1) / SEG; fq(bands[0], u0, u1, z1, z1 - 10, z1, z1 - 10); fq(bands[1], u0, u1, z1 - 10, z1 - 20, z1 - 10, z1 - 20); fq(bands[2], u0, u1, z1 - 20, z1 - 30, z1 - 20, z1 - 30);
         if (u0 < 0.5) { var h0 = 15 * (1 - u0 / 0.5), h1 = 15 * Math.max(0, 1 - u1 / 0.5); fq(bands[3], u0, u1, z1 - 15 + h0, z1 - 15 - h0, z1 - 15 + h1, z1 - 15 - h1); } }
       if (!flagBuf) flagBuf = gl.createBuffer(); gl.useProgram(pFlat.p); gl.uniformMatrix4fv(pFlat.uVP, false, mul(perspective(fovy, aspect, 8, 60000), view)); gl.uniform3f(pFlat.uHaze, HAZE[0], HAZE[1], HAZE[2]); gl.uniform1f(pFlat.uFog, 1 / fogDist);
       gl.uniform3f(pFlat.uOff, flagAt.x - px, flagAt.y - py, flagAt.e - s.alt); gl.enableVertexAttribArray(pFlat.aPos); gl.bindBuffer(gl.ARRAY_BUFFER, flagBuf); gl.depthFunc(gl.LEQUAL);
-      [[0.06, 0.06, 0.06], [0.96, 0.96, 0.96], [0.0, 0.48, 0.24], [0.8, 0.07, 0.15]].forEach(function (c, bi) { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bands[bi]), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.uniform4f(pFlat.uCol, c[0], c[1], c[2], 1); gl.drawArrays(gl.TRIANGLES, 0, bands[bi].length / 3); });
-      gl.depthFunc(gl.LESS); }
+      (flagAt.kind === 2 ? [[0.06, 0.06, 0.06], [0.0, 0.48, 0.24], [0.96, 0.96, 0.96], [0.8, 0.07, 0.15]] : [[0.06, 0.06, 0.06], [0.96, 0.96, 0.96], [0.0, 0.48, 0.24], [0.8, 0.07, 0.15]]).forEach(function (c, bi) { gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bands[bi]), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(pFlat.aPos, 3, gl.FLOAT, false, 12, 0); gl.uniform4f(pFlat.uCol, c[0], c[1], c[2], 1); gl.drawArrays(gl.TRIANGLES, 0, bands[bi].length / 3); });
+      gl.depthFunc(gl.LESS); });
     // the plane's shadow on the ground when it is low: the plane itself, laid flat along the sun's rays. Every pixel of it is darkened once only.
     if (parts.length && !v.wreck && v.ground != null && s.alt - v.ground < 450) { var gz = v.ground - s.alt + 0.5, sx = 0.35 / 0.82, sy = -0.45 / 0.82, fade = F.clamp(1 - (s.alt - v.ground - 30) / 420, 0, 1);
       var ch2 = Math.cos(s.hdg), sh2 = Math.sin(s.hdg), cp2 = Math.cos(s.show), sp2 = Math.sin(s.show), f2 = [sh2 * cp2, ch2 * cp2, sp2], r02 = [ch2, -sh2, 0], u02 = cross(r02, f2), cr2 = Math.cos(s.roll), sr2 = Math.sin(s.roll);
@@ -403,7 +407,7 @@
     project: function (lat, lon, alt) { if (!farVP) return null; var x = lon * KX - farPos[0], y = lat * R - farPos[1], z = alt - farPos[2], m = farVP;
       var w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 1) return null; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2, 1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w + 1) / 2]; },
     info: function () { return glName + ' ' + cv.width + 'x' + cv.height + ' sky' + skyNote + ' tiles' + drawn + '/' + tileCount + ' load' + loading + ' q' + queue.length + (tErr ? ' imgerr' + tErr : '') + (hErr ? ' hgterr' + hErr : '') + ' P' + parts.length; } };
-  window.flyLight = { tiles: function () { return tileCount; }, drawn: function () { return drawn; }, gl: gl };
+  window.flyLight = { marks: function () { return towers ? towers.length : -1; }, tiles: function () { return tileCount; }, drawn: function () { return drawn; }, gl: gl };
   S.start(B);
   function loop() { requestAnimationFrame(loop); if (lost) return; var v = S.tick(); if (!v) return; try { draw(v); } catch (e) { S.error('draw: ' + e.message); } S.drawn(); }
   requestAnimationFrame(loop);
