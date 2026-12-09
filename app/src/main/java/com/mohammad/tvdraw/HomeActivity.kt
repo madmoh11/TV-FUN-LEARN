@@ -305,7 +305,13 @@ class HomeActivity : Activity() {
         home.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         lastFocus?.requestFocus(); lastFocus = null
     }
-    override fun onBackPressed() { if (extra != null) closeExtra() }      // a home screen has nowhere to go back to
+    /** The lists that led to where the remote is now, so that Back goes one step and not all the way home. */
+    private class Step(val show: () -> Unit) { var chosen = 0 }
+    private val steps = ArrayList<Step>(); private var shown: List<View> = emptyList()
+    private fun step(show: () -> Unit) { steps.lastOrNull()?.chosen = shown.indexOf(currentFocus).coerceAtLeast(0); steps.add(Step(show)); show() }
+    override fun onBackPressed() {                                        // a home screen has nowhere to go back to
+        if (extra != null && steps.size > 1) { steps.removeAt(steps.size - 1); val s = steps.last(); s.show(); shown.getOrNull(s.chosen)?.requestFocus() }
+        else { steps.clear(); if (extra != null) closeExtra() } }
 
     private fun panel(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
         background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF06262B.toInt(), 0xFF0A2F36.toInt())) }
@@ -330,21 +336,21 @@ class HomeActivity : Activity() {
         val g = GridLayout(this); g.columnCount = cols; g.setPadding(px(50f), 0, px(50f), px(50f)); g.clipChildren = false
         for (t in tiles) { val lp = t.layoutParams as LinearLayout.LayoutParams; g.addView(t, GridLayout.LayoutParams().apply { width = lp.width; height = lp.height; setMargins(px(15f), px(14f), px(15f), px(14f)) }) }
         val sc = ScrollView(this); sc.isVerticalScrollBarEnabled = false; sc.clipChildren = false; sc.addView(g); box.addView(sc)
-        extra?.let { root.removeView(it) }; extra = null; showExtra(box); tiles.firstOrNull()?.requestFocus() }
-    private fun openHifz() { val names = surahNames()
-        grid(getString(R.string.pad_hifz), 6, (1..114).map { n -> tile(names[n - 1], n.toString(), 0xFF0F6B63.toInt(), 270f, 130f, true) { openHifzParts(n, names[n - 1]) } }) }
+        extra?.let { root.removeView(it) }; extra = null; showExtra(box); shown = tiles; tiles.firstOrNull()?.requestFocus() }
+    private fun openHifz() { val names = surahNames(); steps.clear()
+        step { grid(getString(R.string.pad_hifz), 6, (1..114).map { n -> tile(names[n - 1], n.toString(), 0xFF0F6B63.toInt(), 270f, 130f, true) { openHifzParts(n, names[n - 1]) } }) } }
     private fun openHifzParts(n: Int, name: String) { val q = quran ?: return; val parts = q.parts.filter { it.surah == n }
         if (parts.size == 1) openHifzMode(parts[0], name)
-        else grid(name, 5, parts.map { p -> tile(str(R.string.pad_hz_ayahs, p.from, p.to), "", 0xFF14505C.toInt(), 330f, 130f) { openHifzMode(p, name) } }) }
+        else step { grid(name, 5, parts.map { p -> tile(str(R.string.pad_hz_ayahs, p.from, p.to), "", 0xFF14505C.toInt(), 330f, 130f) { openHifzMode(p, name) } }) } }
     private var pendingRead = ""
     private fun openHifzMode(p: Quran.Part, name: String) {
-        fun go(mode: String) { closeExtra()
+        fun go(mode: String) {                                           // the list stays under the recitation, so Back returns to it
             if (mode == "read" && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { pendingRead = p.id; requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 31) }
             else TvPad.startHifz(this, p.id, mode) }
-        grid(name + "  •  " + str(R.string.pad_hz_ayahs, p.from, p.to), 3, listOf(
+        step { grid(name + "  •  " + str(R.string.pad_hz_ayahs, p.from, p.to), 3, listOf(
             tile(getString(R.string.pad_hz_m_listen), "", 0xFF1F7A4D.toInt(), 520f, 200f) { go("listen") },
             tile(getString(R.string.pad_hz_m_read), "", 0xFFB5651D.toInt(), 520f, 200f) { go("read") },
-            tile(getString(R.string.pad_hz_m_test), "", 0xFF2B3F8F.toInt(), 520f, 200f) { go("test") })) }
+            tile(getString(R.string.pad_hz_m_test), "", 0xFF2B3F8F.toInt(), 520f, 200f) { go("test") })) } }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) { super.onRequestPermissionsResult(code, perms, res)
         if (code == 31 && pendingRead.isNotEmpty()) { val id = pendingRead; pendingRead = ""; TvPad.startHifz(this, id, "read") } }      // without the permission the screen says so, and the keys still work
 

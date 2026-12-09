@@ -955,13 +955,13 @@ E('hzlisten').onclick=()=>{send('hz listen '+hzpick());setTimeout(hzpoll,250)};E
 E('hzprev').onclick=()=>{send('hz prev');setTimeout(hzpoll,200)};E('hznext').onclick=()=>{send('hz next');setTimeout(hzpoll,200)};E('hzsay').onclick=()=>{send('hz say');hzplayed='';hzsig='';setTimeout(hzpoll,150)};
 E('hzauto').onchange=()=>{if(!E('hzlocal').checked)send('hz auto '+(E('hzauto').checked?1:0))};E('hzrec').onchange=()=>send('hz reciter '+E('hzrec').value);
 E('hzyes').onclick=()=>{send('hz mark 1');if(navigator.vibrate)navigator.vibrate(20);setTimeout(hzpoll,200)};E('hzno').onclick=()=>{send('hz mark 0');if(navigator.vibrate)navigator.vibrate(90);setTimeout(hzpoll,200)};
-E('hzback').onclick=()=>{hzdeaf();send('hz close');setTimeout(hzpoll,250)};
+E('hzback').onclick=()=>{hzwant=false;hzdeaf();send('hz close');setTimeout(hzpoll,250)};
 /* The recitation can also come out of this phone, when the TV cannot play it. */
 // Reciting by voice: the browser's speech recogniser hears the reciter and the TV follows word by word.
 /* Inside the Lamma phone app the browser has no speech recognition of its own: the phone's recogniser stands in for it. */
 if(window.LammaNative){let cur=null;window.webkitSpeechRecognition=window.SpeechRecognition=function(){const r=this;r.lang='ar-SA';r.start=()=>{cur=r;LammaNative.listen(r.lang)};r.abort=r.stop=()=>{if(cur===r){cur=null;LammaNative.stopListen()}}};
 window.__lammaSpeech=(k,a)=>{const r=cur;if(!r)return;if(k==='end'){cur=null;if(r.onend)r.onend()}else if(k==='error'){if(r.onerror)r.onerror({error:a[0]})}else{const x=a.map(t=>({transcript:t}));x.isFinal=k==='final';if(r.onresult)r.onresult({results:[x]})}}}
-const SRC=window.SpeechRecognition||window.webkitSpeechRecognition,hzcan=!!(SRC&&(window.isSecureContext||window.LammaNative));let hzsr=null,hzlis=false,hzsid=Date.now()%100000,hzsent='';
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition,hzcan=!!(SRC&&(window.isSecureContext||window.LammaNative));let hzsr=null,hzlis=false,hzwant=false,hzsid=Date.now()%100000,hzsent='';
 function hzmicOn(){return hzcan&&E('hzmic').checked}
 function hzmicUI(){E('hzmicb').textContent=T(hzlis?'hz_mic_on':'hz_mic_off');E('hzmicb').style.background=hzlis?'#b3261e':'#1a6f55'}
 function hzeaseUI(){E('hzeaseh').textContent=T('hz_ease_h'+E('hzease').value)}
@@ -998,7 +998,7 @@ const box=E('hzdue');box.innerHTML='';due.forEach(f=>{const b=document.createEle
 b.firstChild.textContent=hzname(+f[2])+(whole?'':'  '+f[3]+'–'+f[4]);b.lastChild.textContent=nw?T('hz_new'):T('hz_due');
 b.onclick=()=>{const m=nw&&confirm(T('hz_ask_listen'))?'listen':hzmicOn()?'read':'test';send('hz part '+f[1]+' '+m);if(m==='read')hzhear();setTimeout(hzpoll,250)};box.appendChild(b)});
 E('hzdueh').textContent=!juz.length?T('hz_no_juz'):due.length?T('hz_done_today',a[13]):T('hz_all_done');
-if(st===0)return;const n=+a[3]-+a[2]+1,i=+a[4]-+a[2]+1;E('hzL').hidden=st!==1;E('hzT').hidden=st!==2;E('hzR').hidden=st!==4;if(st!==4&&hzlis)hzdeaf();
+if(st===0)return;const n=+a[3]-+a[2]+1,i=+a[4]-+a[2]+1;E('hzL').hidden=st!==1;E('hzT').hidden=st!==2;E('hzR').hidden=st!==4;if(st!==4&&hzlis){hzdeaf();hzwant=st===3}else if(st===4&&hzwant&&!hzlis){hzwant=false;hzhear()}
 if(st===4&&rd){const bad=rd[1]==='1',hd=fdec(rd[5]);E('hzheard').style.color=bad?'#ff9d8a':'';if(bad||hd)E('hzheard').textContent=T(bad?'hz_heard_wrong':'hz_heard',hd);if(bad&&hzlis&&navigator.vibrate&&E('hzheard').dataset.bad!=='1')navigator.vibrate(120);E('hzheard').dataset.bad=bad?'1':'0'}E('hztext').hidden=st===3;E('hztext').textContent=text;
 [...E('hzhide').children].forEach((b,k)=>b.classList.toggle('on',k===+a[5]));if(document.activeElement!==E('hzrec'))E('hzrec').value=a[7];const loc=E('hzlocal').checked;if(!loc)E('hzauto').checked=a[6]==='1';
 E('hzerr').textContent=err&&!loc?T('hz_tv_fail')+' ('+err+')':loc?'':'';if(loc&&snd==='1')send('hz sound 0');

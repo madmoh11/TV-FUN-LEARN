@@ -62,7 +62,8 @@ class TvPadTest {
 
         TvPad.startHifz(c, part.id, "test"); assertEquals(Hifz.TEST, v.hifz.phase)
         for (a in part.from..part.to) TvPad.key(if (a == part.from) D else OK)
-        assertEquals("every ayah was marked", Hifz.RESULT, v.hifz.phase); assertEquals("one was marked wrong", "1", first()[8]); TvPad.key(OK); assertEquals("", TvPad.game)
+        assertEquals("every ayah was marked", Hifz.RESULT, v.hifz.phase); assertEquals("one was marked wrong", "1", first()[8])
+        TvPad.key(OK); assertEquals("OK opens the part after it, to be tested the same way", Hifz.TEST, v.hifz.phase); assertEquals("113", first()[1]); TvPad.key(KeyEvent.KEYCODE_BACK); assertEquals("", TvPad.game)
 
         // reciting: what the TV's recogniser hears is reported exactly as a phone reports it, and the same follower follows it
         TvPad.startHifz(c, part.id, "read"); assertEquals(Hifz.READ, v.hifz.phase)

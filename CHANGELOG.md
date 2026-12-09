@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.76
+
+The memoriser's journey.
+
+- **The next stretch opens by itself.** After the result of a stretch (ayahs 1 to 20, say) the TV shows which one comes
+  next and opens it eight seconds later, for the same work: listening, reciting to the microphone or being tested.
+  OK on the remote opens it at once, Back leaves. When listening, "next" at the last ayah and the automatic mode carry
+  on into it too. A hand-picked stretch goes on with as many ayahs. The microphone of the remote or the phone listens again.
+- **The last word of a page is seen.** While reciting to the microphone, a finished page stays for two seconds before
+  the next one replaces it, and the last word of the stretch stays for two seconds before the result.
+- **Back on the remote goes one step**: from the recitation to the choice of what to do, then to the stretches of the
+  surah, then to the list of surahs, then home, with the tile that was chosen in focus.
+
 ## 3.75
 
 - **Flight simulator: a greeting on the radio.** When a real aircraft comes within 15 km in the air, the crew calls it

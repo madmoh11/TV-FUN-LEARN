@@ -14,12 +14,12 @@ import java.util.Calendar
  * Learning the Quran by heart on the TV. "Listen" shows one ayah, plays its recitation and hides more and more of
  * its words; "test" hides the text while the child recites and a grown-up marks each ayah on the phone; "read" listens
  * through the phone and writes each word on the TV as it is recited, stopping at a wrong word until it is said right.
- * Recited parts come back for revision after a growing number of days.
+ * Recited parts come back for revision after a growing number of days. When a stretch is finished the one after it opens by itself.
  */
 class Hifz(private val view: View) {
     private fun s(id: Int, vararg a: Any) = view.context.str(id, *a)
     companion object { const val OFF = 0; const val LISTEN = 1; const val TEST = 2; const val RESULT = 3; const val READ = 4; const val PAGE_WORDS = 36
-        const val GONE_MS = 600000L
+        const val GONE_MS = 600000L; const val NEXT_MS = 8000L; const val HOLD_MS = 2000L
         val RECITERS = arrayOf("Husary_Muallim_128kbps", "Husary_64kbps")
         fun url(reciter: Int, surah: Int, ayah: Int) = "https://everyayah.com/data/" + RECITERS[reciter.coerceIn(0, RECITERS.size - 1)] + "/" + String.format(java.util.Locale.US, "%03d%03d.mp3", surah, ayah) }
     var sfx: Sfx? = null
@@ -49,6 +49,9 @@ class Hifz(private val view: View) {
     private var ease = sp.getInt("hifz_ease", 1)                                           // how forgiving the listening is: 0 exact, 1 usual, 2 easy
     private var rec: Recite? = null                                    // read: follows the recitation word by word
     private var pages: List<IntRange> = emptyList()                    // read: the ayahs shown together on the TV
+    private var mode = OFF                                             // what is being done with the stretch, kept for the one after it
+    private var heldPage: IntRange? = null; private var heldUntil = 0L // read: a page just finished stays a moment, so its last word is seen
+    private var ending = false                                         // read: the last word was said and the result is about to come
     val active get() = state != OFF
     val phase get() = state
     /** Why the last recitation could not be played, or empty. Shown on the TV and the phone. */
@@ -75,15 +78,23 @@ class Hifz(private val view: View) {
         view.invalidate()
         if (!auto || state != LISTEN) return
         val mine = token; val pause = 1500L + 650L * quran.words(surah, cur).count { !Quran.isMark(it) }
-        view.postDelayed({ if (mine == token && state == LISTEN && auto) { if (cur < to) { cur++; recite() } else auto = false; view.invalidate() } }, pause)
+        view.postDelayed({ synchronized(this) { if (mine == token && state == LISTEN && auto) { if (cur < to) { cur++; recite() } else if (following() != null) more() else auto = false; view.invalidate() } } }, pause)
     }
+    /** The stretch that comes after this one: the next part of the Quran, or for a hand-picked stretch the same number of ayahs further on. */
+    private fun following(): Quran.Part? {
+        val i = quran.parts.indexOfFirst { it.surah == surah && it.from == from && it.to == to }
+        if (i >= 0) return quran.parts.getOrNull(i + 1)
+        val su = quran.surah(surah) ?: return null
+        return if (to < su.ayahs) Quran.Part(surah, to + 1, minOf(su.ayahs, 2 * to - from + 1), 0) else quran.parts.firstOrNull { it.surah == surah + 1 }
+    }
+    private fun more() { val nx = following() ?: return; open(mode, nx.surah, nx.from, nx.to, quran.part(nx.id)?.id ?: "") }
     private fun open(mode: Int, s: Int, a: Int, b: Int, id: String) {
         val su = quran.surah(s) ?: return
         token++; stop?.invoke(); playing = false
         surah = s; from = a.coerceIn(1, su.ayahs); to = b.coerceIn(from, su.ayahs); cur = from; partId = id
         marks = IntArray(to - from + 1); result = null; wrongAyah = 0
-        state = mode; stateAt = SystemClock.uptimeMillis()
-        rec = null
+        state = mode; this.mode = mode; stateAt = SystemClock.uptimeMillis()
+        rec = null; heldPage = null; ending = false
         if (mode == READ) {
             rec = Recite((from..to).flatMap { a -> quran.spoken(s, a).map { Recite.Item(a, it.from, it.to, it.say, it.whole) } }, ease)
             val pg = ArrayList<IntRange>(); var start = from; var count = 0
@@ -96,14 +107,18 @@ class Hifz(private val view: View) {
     private fun followed(flags: Int, now: Long) {
         val r = rec ?: return
         // a mistake makes no sound: the TV turns red and the phone that listens gives a short buzz in the hand
-        if (r.done) { for (a in from..to) marks[a - from] = if (r.items.indices.any { r.items[it].ayah == a && r.wrong[it] }) 2 else 1; cur = to; finish(now) }
-        else { cur = r.items[r.current].ayah; if (flags and Recite.AYAH != 0) sfx?.play("blip", 0.5f, true) }
+        if (r.done) { for (a in from..to) marks[a - from] = if (r.items.indices.any { r.items[it].ayah == a && r.wrong[it] }) 2 else 1; cur = to
+            if (!ending) { ending = true; val mine = token                // the last word is read on the TV before the result covers it
+                view.postDelayed({ synchronized(this) { if (mine == token && state == READ) { finish(SystemClock.uptimeMillis()); view.invalidate() } } }, HOLD_MS) } }
+        else { val a = r.items[r.current].ayah; val old = pages.firstOrNull { cur in it }
+            if (old != null && a !in old) { heldPage = old; heldUntil = now + HOLD_MS; view.postInvalidateDelayed(HOLD_MS + 30) }
+            cur = a; if (flags and Recite.AYAH != 0) sfx?.play("blip", 0.5f, true) }
     }
 
     /**
      * "hz who NAME", "hz juz N 0|1", "hz listen S FROM TO", "hz test S FROM TO", "hz read S FROM TO", "hz part ID [listen|read]" (a part of today's portion, tested by a grown-up unless said otherwise),
      * "hz heard SESSION FINAL OFFSET WORDS [OTHER|OTHER]" (what the phone's speech recogniser hears), "hz reveal" (show the word, a mistake), "hz ok" (the word was said right),
-     * "hz next", "hz prev", "hz go AYAH", "hz hide LEVEL", "hz say", "hz auto 0|1", "hz reciter n", "hz sound 0|1" (off when a phone plays the recitation), "hz mark 1|0", "hz quiz juz" or "hz quiz S FROM TO" (what the challenge asks about), "hz close"
+     * "hz next", "hz prev", "hz go AYAH", "hz hide LEVEL", "hz say", "hz auto 0|1", "hz reciter n", "hz sound 0|1" (off when a phone plays the recitation), "hz mark 1|0", "hz more" (after a result: the stretch that follows, now), "hz quiz juz" or "hz quiz S FROM TO" (what the challenge asks about), "hz close"
      */
     fun command(pp: List<String>, cid: String) = synchronized(this) {
         val now = SystemClock.uptimeMillis(); touched = now
@@ -119,7 +134,8 @@ class Hifz(private val view: View) {
             "ease" -> { ease = pp[2].toInt().coerceIn(0, 2); sp.edit().putInt("hifz_ease", ease).apply(); rec?.ease = ease }
             "reveal" -> if (state == READ) rec?.let { followed(it.reveal(), now) }
             "ok" -> if (state == READ) rec?.let { followed(it.accept(), now) }
-            "next" -> if (state == LISTEN && cur < to) { cur++; recite() }
+            "next" -> if (state == LISTEN) { if (cur < to) { cur++; recite() } else more() }
+            "more" -> if (state == RESULT) { if (following() != null) more() else stopNow() }
             "prev" -> if (state == LISTEN && cur > from) { cur--; recite() }
             "go" -> if (state == LISTEN) { cur = pp[2].toInt().coerceIn(from, to); recite() }
             "hide" -> if (state == LISTEN) hide = pp[2].toInt().coerceIn(0, 3)
@@ -144,6 +160,8 @@ class Hifz(private val view: View) {
         val id = partId.ifEmpty { quran.parts.firstOrNull { it.surah == surah && it.from == from && it.to == to }?.id ?: "" }
         result = if (id.isEmpty()) null else plan.record(id, to - from + 1, wrong, today()).also { store() }
         state = RESULT; stateAt = now; sfx?.play("chime", 1f, true)
+        val mine = token                                                  // the stretch after this one opens by itself
+        view.postDelayed({ synchronized(this) { if (mine == token && state == RESULT) { more(); view.invalidate() } } }, NEXT_MS)
     }
 
     /**
@@ -224,7 +242,7 @@ class Hifz(private val view: View) {
                         text(cv, audioError, w / 2, h - 196f * k, 24f * k, Color.argb(200, 255, 150, 130)) }
                 }
                 READ -> rec?.let { r ->
-                    val page = pages.firstOrNull { cur in it } ?: (cur..cur)
+                    val page = (if (now < heldUntil) heldPage else null) ?: pages.firstOrNull { cur in it } ?: (cur..cur)
                     if (page.first == 1 && quran.hasBasmala(surah)) para(cv, quran.basmala, w / 2, 190f * k, w * 0.7f, 110f * k, 60f * k, Color.argb(255, 220, 200, 140))
                     else text(cv, s(R.string.hz_read), w / 2, 250f * k, 40f * k, Color.argb(255, 190, 215, 200))
                     val sb = android.text.SpannableStringBuilder(); for (a in page) sb.append(masked(r, a, true))
@@ -253,6 +271,7 @@ class Hifz(private val view: View) {
                     text(cv, s(R.string.hz_result, n - wrong, n), w / 2, h * 0.52f, 58f * k, Color.WHITE)
                     result?.let { text(cv, if (it.due - today() <= 1) s(R.string.hz_tomorrow) else s(R.string.hz_next_in, it.due - today()), w / 2, h * 0.62f, 46f * k, Color.argb(255, 190, 215, 200)) }
                     val st = plan.streakOn(today()); if (st > 1) text(cv, "🔥 " + s(R.string.hz_streak, st), w / 2, h * 0.74f, 50f * k, Ui.GOLD)
+                    following()?.let { nx -> text(cv, s(R.string.hz_then, quran.surah(nx.surah)?.name ?: "", nx.from, nx.to, ((NEXT_MS - (now - stateAt)) / 1000 + 1).coerceIn(1, NEXT_MS / 1000)), w / 2, h * 0.86f, 40f * k, Color.argb(255, 190, 215, 200)) }
                 }
             }
         }

@@ -130,6 +130,7 @@
     <string name="hz_again">قرّبت: مرة ثانية بكرا</string>
     <string name="hz_result">%1$d من %2$d آيات صح</string>
     <string name="hz_tomorrow">المراجعة الجاية: بكرا</string>
+    <string name="hz_then">التالي: %1$s  •  الآيات %2$d – %3$d  •  بعد %4$d ث</string>
     <string name="hz_next_in">المراجعة الجاية بعد %d أيام</string>
     <string name="hz_streak">%d أيام ورا بعض</string>
     <string name="hz_read">اقرأ من حفظك: كل كلمة بتنكتب لما تقرأها</string>
@@ -233,11 +234,11 @@
     <string name="pad_hz_m_listen">🎧 استمع واحفظ</string>
     <string name="pad_hz_m_read">🎤 سمّع بمايك الريموت</string>
     <string name="pad_hz_m_test">✅ اختبر نفسك</string>
-    <string name="pad_hz_listen">◀ التالية   ▶ السابقة   •   OK: أعدها   •   ▲ أخفِ كلمات   •   ▼ متابعة تلقائية   •   رجوع: خروج</string>
-    <string name="pad_hz_test">OK: حفظتها صح   •   ▼ أخطأت   •   رجوع: خروج</string>
+    <string name="pad_hz_listen">◀ التالية   ▶ السابقة   •   OK: أعدها   •   ▲ أخفِ كلمات   •   ▼ متابعة تلقائية   •   رجوع: خطوة للخلف</string>
+    <string name="pad_hz_test">OK: حفظتها صح   •   ▼ أخطأت   •   رجوع: خطوة للخلف</string>
     <string name="pad_hz_read_on">🎤 المايك يسمعك، اتلُ…   •   OK: الكلمة صح   •   ▼ أظهر الكلمة   •   ▲ أوقف المايك</string>
     <string name="pad_hz_read_off">🎤 المايك متوقف   •   ▲ شغّله   •   OK: الكلمة صح   •   ▼ أظهر الكلمة</string>
     <string name="pad_hz_read_none">هذا التلفزيون لا يتعرّف على الصوت. OK: الكلمة صح   •   ▼ أظهر الكلمة   (أو سمّع من التليفون)</string>
     <string name="pad_hz_read_denied">لم يُسمح للمّة باستخدام المايك. OK: الكلمة صح   •   ▼ أظهر الكلمة</string>
-    <string name="pad_hz_done">OK: تم   •   رجوع: خروج</string>
+    <string name="pad_hz_done">OK: التالي الآن   •   رجوع: خروج</string>
 </resources>

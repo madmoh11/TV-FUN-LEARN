@@ -22,7 +22,8 @@ object TvPad {
         val v = view; if (v == null || game == "") return
         when (game) {
             SNAKE -> if (!v.snake.active) game = ""
-            HIFZ -> if (!v.hifz.active) { game = ""; deaf() } else if (v.hifz.phase != Hifz.READ && ears == "on") deaf()
+            HIFZ -> if (!v.hifz.active) { game = ""; deaf() } else if (v.hifz.phase != Hifz.READ) { if (ears == "on") deaf() }
+                else if (mic && ears == "off") listen(v.context)           // the next stretch opened by itself: the microphone listens again
             RPS -> if (!v.rps.active) game = "" else v.rps.status(CID)
             KIDS -> if (!v.kids.active) game = "" else { val f = v.kids.status().split("|")
                 val sig = f[0] + "|" + f[2] + "|" + f[5]; val st = f[0].toIntOrNull() ?: 0
@@ -39,7 +40,7 @@ object TvPad {
         ui.removeCallbacks(tick); ui.postDelayed(tick, 300); v.invalidate()
     }
     fun stop() {
-        val v = view; val g = game; game = ""; ui.removeCallbacks(tick); deaf()
+        val v = view; val g = game; game = ""; mic = false; ui.removeCallbacks(tick); deaf()
         if (v != null) { when (g) { HIFZ -> v.handle("hz close", CID); SNAKE -> v.handle("j stop", CID); KIDS -> v.handle("kd close", CID); RPS -> v.handle("rps stop", CID) }; v.invalidate() }
     }
 
@@ -47,11 +48,12 @@ object TvPad {
     fun startHifz(c: Context, partId: String, mode: String) {
         val v = view ?: return
         stop(); game = HIFZ; v.handle("hz part $partId $mode", CID)
-        if (mode == "read") listen(c)
+        mic = mode == "read"; if (mic) listen(c)
         ui.removeCallbacks(tick); ui.postDelayed(tick, 300); v.invalidate()
     }
 
     /* ---- the TV's own speech recogniser, which on a TV listens through the remote's microphone. What it hears goes to the same follower the phone's words go to. ---- */
+    private var mic = false                    // the reciter wants the microphone on
     var ears = "off"; private set               // off, on, none (this TV cannot recognise speech), denied (no permission to listen)
     private var sr: android.speech.SpeechRecognizer? = null; private var sid = 1000; private var wantEars = false; private var fails = 0
     private fun enc(t: String) = URLEncoder.encode(t, "UTF-8").replace("+", "%20").ifEmpty { "%20" }
@@ -97,8 +99,8 @@ object TvPad {
                     Hifz.LISTEN -> when { left -> v.handle("hz next", CID); right -> v.handle("hz prev", CID); ok -> v.handle("hz say", CID)
                         up -> v.handle("hz hide " + ((f.getOrNull(5)?.toIntOrNull() ?: 0) + 1) % 4, CID); down -> v.handle("hz auto " + (if (f.getOrNull(6) == "1") 0 else 1), CID) }
                     Hifz.TEST -> when { ok || up -> v.handle("hz mark 1", CID); down -> v.handle("hz mark 0", CID) }
-                    Hifz.READ -> when { ok -> v.handle("hz ok", CID); down -> v.handle("hz reveal", CID); up -> if (ears == "on") deaf() else listen(v.context) }
-                    else -> if (ok) stop()
+                    Hifz.READ -> when { ok -> v.handle("hz ok", CID); down -> v.handle("hz reveal", CID); up -> if (ears == "on") { mic = false; deaf() } else { mic = true; listen(v.context) } }
+                    else -> if (ok) v.handle("hz more", CID)
                 } }
             SNAKE -> when { ok -> v.handle("j start", CID); left -> v.handle("r -1 0", CID); right -> v.handle("r 1 0", CID); up -> v.handle("r 0 -1", CID); down -> v.handle("r 0 1", CID) }
             RPS -> { val f = v.rps.status(CID).split("|"); val st = f[0].toIntOrNull() ?: 0
