@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.77
+
+- **A second reciter: Mishary Rashid Alafasy.** Choose him on the phone (Recitation) or with the remote, on the tile
+  "Reciter" beside listen, recite and test. The choice is kept, and the surahs read from the home screen follow it.
+
 ## 3.76
 
 The memoriser's journey.

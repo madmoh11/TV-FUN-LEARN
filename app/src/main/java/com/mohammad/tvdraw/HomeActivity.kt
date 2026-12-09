@@ -343,6 +343,11 @@ class HomeActivity : Activity() {
         if (parts.size == 1) openHifzMode(parts[0], name)
         else step { grid(name, 5, parts.map { p -> tile(str(R.string.pad_hz_ayahs, p.from, p.to), "", 0xFF14505C.toInt(), 330f, 130f) { openHifzMode(p, name) } }) } }
     private var pendingRead = ""
+    /** Whose recitation is played, chosen here or on the phone. */
+    private fun reciter() = getSharedPreferences("family", 0).getInt("hifz_reciter", 0).coerceIn(0, Hifz.RECITERS.size - 1)
+    private fun nextReciter() { val n = (reciter() + 1) % Hifz.RECITERS.size
+        getSharedPreferences("family", 0).edit().putInt("hifz_reciter", n).apply(); TvPad.view?.handle("hz reciter $n", TvPad.CID)
+        steps.lastOrNull()?.show?.invoke(); shown.lastOrNull()?.requestFocus() }
     private fun openHifzMode(p: Quran.Part, name: String) {
         fun go(mode: String) {                                           // the list stays under the recitation, so Back returns to it
             if (mode == "read" && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { pendingRead = p.id; requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 31) }
@@ -350,7 +355,8 @@ class HomeActivity : Activity() {
         step { grid(name + "  •  " + str(R.string.pad_hz_ayahs, p.from, p.to), 3, listOf(
             tile(getString(R.string.pad_hz_m_listen), "", 0xFF1F7A4D.toInt(), 520f, 200f) { go("listen") },
             tile(getString(R.string.pad_hz_m_read), "", 0xFFB5651D.toInt(), 520f, 200f) { go("read") },
-            tile(getString(R.string.pad_hz_m_test), "", 0xFF2B3F8F.toInt(), 520f, 200f) { go("test") })) } }
+            tile(getString(R.string.pad_hz_m_test), "", 0xFF2B3F8F.toInt(), 520f, 200f) { go("test") },
+            tile(getString(R.string.pad_hz_reciter, resources.getStringArray(R.array.hz_reciters)[reciter()]), "", 0xFF4A3F6B.toInt(), 520f, 200f) { nextReciter() })) } }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) { super.onRequestPermissionsResult(code, perms, res)
         if (code == 31 && pendingRead.isNotEmpty()) { val id = pendingRead; pendingRead = ""; TvPad.startHifz(this, id, "read") } }      // without the permission the screen says so, and the keys still work
 
@@ -400,7 +406,7 @@ class PageView(c: Context, private val title: String, private val pages: List<Da
 
     fun start() { show(0) }
 
-    private fun url(pg: Daily.Page) = Hifz.url(1, pg.surah, pg.ayah)
+    private fun url(pg: Daily.Page) = Hifz.url(context.getSharedPreferences("family", 0).getInt("hifz_reciter", 0).let { if (it == 0) 1 else it }, pg.surah, pg.ayah)      // the teaching recitation is for memorising, not for reading along
     private fun show(i: Int) {
         at = i.coerceIn(0, pages.size - 1); said = 0; paused = false; invalidate()
         val pg = pages[at]

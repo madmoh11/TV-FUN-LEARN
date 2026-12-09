@@ -93,7 +93,7 @@ Every game can be played alone: the computer takes the empty side.
 It has its own section on the phone page, apart from the games, and its own row on the home screen.
 
 - **The text** is the Tanzil Uthmani text, unchanged. No ayah is typed by hand anywhere, including those inside the adhkar.
-- **The recitation** is by Sheikh Mahmoud Khalil Al-Husary, from EveryAyah. An ayah heard once plays again without the internet.
+- **The recitation** is by Sheikh Mahmoud Khalil Al-Husary or Sheikh Mishary Rashid Alafasy (your choice), from EveryAyah. An ayah heard once plays again without the internet.
 - **The memoriser's journey:** listen and repeat, recite to a grown-up or to the microphone, and a daily portion with
   spaced revision (after 1, 3, 7, 14, 30 and 60 days).
 - **Reciting to the microphone** follows the words, not the vowel marks or tajweed, so it does not replace a teacher.

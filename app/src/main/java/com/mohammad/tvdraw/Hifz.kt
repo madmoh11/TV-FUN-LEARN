@@ -20,7 +20,7 @@ class Hifz(private val view: View) {
     private fun s(id: Int, vararg a: Any) = view.context.str(id, *a)
     companion object { const val OFF = 0; const val LISTEN = 1; const val TEST = 2; const val RESULT = 3; const val READ = 4; const val PAGE_WORDS = 36
         const val GONE_MS = 600000L; const val NEXT_MS = 8000L; const val HOLD_MS = 2000L
-        val RECITERS = arrayOf("Husary_Muallim_128kbps", "Husary_64kbps")
+        val RECITERS = arrayOf("Husary_Muallim_128kbps", "Husary_64kbps", "Alafasy_128kbps")
         fun url(reciter: Int, surah: Int, ayah: Int) = "https://everyayah.com/data/" + RECITERS[reciter.coerceIn(0, RECITERS.size - 1)] + "/" + String.format(java.util.Locale.US, "%03d%03d.mp3", surah, ayah) }
     var sfx: Sfx? = null
     /** Plays one recording from the internet and calls back when it has ended (or could not be played). */
@@ -41,7 +41,7 @@ class Hifz(private val view: View) {
 
     private var state = OFF
     private var surah = 1; private var from = 1; private var to = 1; private var cur = 1
-    private var hide = 0; private var auto = false; private var reciter = 0
+    private var hide = 0; private var auto = false; private var reciter = sp.getInt("hifz_reciter", 0).coerceIn(0, RECITERS.size - 1)
     private var marks = IntArray(0)                                    // test: 0 not yet, 1 right, 2 wrong
     private var partId = ""; private var playing = false; private var token = 0
     private var touched = 0L; private var stateAt = 0L; private var wrongAyah = 0; private var wrongAt = 0L
@@ -142,7 +142,7 @@ class Hifz(private val view: View) {
             "say" -> recite()
             "sound" -> { sound = pp[2] == "1"; if (!sound) { token++; stop?.invoke(); playing = false; auto = false; audioError = "" } }
             "auto" -> if (state == LISTEN) { auto = pp[2] == "1"; if (auto && !playing) recite() }
-            "reciter" -> { reciter = pp[2].toInt().coerceIn(0, RECITERS.size - 1); if (state == LISTEN) recite() }
+            "reciter" -> { reciter = pp[2].toInt().coerceIn(0, RECITERS.size - 1); sp.edit().putInt("hifz_reciter", reciter).apply(); if (state == LISTEN) recite() }
             "mark" -> if (state == TEST) { val ok = pp[2] == "1"
                 marks[cur - from] = if (ok) 1 else 2
                 if (ok) sfx?.play("blip", 0.6f, true) else { wrongAyah = cur; wrongAt = now; sfx?.play("thump", 0.5f, true) }

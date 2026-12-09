@@ -116,6 +116,7 @@ class HomeTest {
         val before = java.util.Locale.getDefault()
         try { java.util.Locale.setDefault(java.util.Locale("ar", "JO"))
             assertEquals("https://everyayah.com/data/Husary_64kbps/055001.mp3", Hifz.url(1, 55, 1))
+            assertEquals("https://everyayah.com/data/Alafasy_128kbps/001001.mp3", Hifz.url(2, 1, 1))
             assertEquals("https://everyayah.com/data/Husary_Muallim_128kbps/002286.mp3", Hifz.url(0, 2, 286))
         } finally { java.util.Locale.setDefault(before) }
     }

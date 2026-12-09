@@ -233,6 +233,8 @@
     <string name="pad_hz_ayahs">الآيات %1$s – %2$s</string>
     <string name="pad_hz_m_listen">🎧 استمع واحفظ</string>
     <string name="pad_hz_m_read">🎤 سمّع بمايك الريموت</string>
+    <string name="pad_hz_reciter">🎙 القارئ: %s</string>
+    <string-array name="hz_reciters"><item>الحصري (المعلّم)</item><item>الحصري (مرتّل)</item><item>مشاري العفاسي</item></string-array>
     <string name="pad_hz_m_test">✅ اختبر نفسك</string>
     <string name="pad_hz_listen">◀ التالية   ▶ السابقة   •   OK: أعدها   •   ▲ أخفِ كلمات   •   ▼ متابعة تلقائية   •   رجوع: خطوة للخلف</string>
     <string name="pad_hz_test">OK: حفظتها صح   •   ▼ أخطأت   •   رجوع: خطوة للخلف</string>

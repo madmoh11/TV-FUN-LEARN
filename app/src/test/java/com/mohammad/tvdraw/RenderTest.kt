@@ -464,7 +464,7 @@ class RenderTest {
         v.handle("hz listen 112 1 4", "a"); assertEquals(listOf("001001.mp3"), played); assertEquals("1", head()[9]); shot("hifz_listen")
         done?.invoke(); assertEquals("112001.mp3", played.last()); done?.invoke(); assertEquals("0", head()[9])
         v.handle("hz hide 1", "a"); shot("hifz_hide1"); v.handle("hz hide 3", "a"); shot("hifz_hide3")
-        v.handle("hz next", "a"); assertEquals("112002.mp3", played.last()); assertEquals("2", head()[4]); v.handle("hz reciter 1", "a"); assertEquals("112002.mp3", played.last())
+        v.handle("hz next", "a"); assertEquals("112002.mp3", played.last()); assertEquals("2", head()[4]); v.handle("hz reciter 1", "a"); assertEquals("112002.mp3", played.last()); v.handle("hz reciter 2", "a"); assertEquals("2", head()[7]); v.handle("hz reciter 1", "a")
         v.handle("hz hide 0", "a"); v.handle("hz listen 2 255 255", "a"); shot("hifz_long"); assertEquals("002255.mp3", played.last())
         v.handle("hz listen 2 282 282", "a"); shot("hifz_longest")
         // a failed recitation says why, and a phone can take over the sound

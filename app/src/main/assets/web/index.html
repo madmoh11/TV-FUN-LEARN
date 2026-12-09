@@ -433,7 +433,7 @@ main{padding:10px 16px 20px;padding-inline-start:104px}
 <label class=ck><input type=checkbox id=hzauto><span data-i=hz_auto>x</span></label>
 <label class=ck><input type=checkbox id=hzlocal><span data-i=hz_local>x</span></label>
 <p class=hint id=hzerr style="color:#ff9d8a"></p>
-<div class=row2><span data-i=hz_reciter>x</span><select id=hzrec><option value=0 data-i=hz_rec0>x<option value=1 data-i=hz_rec1>x</select></div>
+<div class=row2><span data-i=hz_reciter>x</span><select id=hzrec><option value=0 data-i=hz_rec0>x<option value=1 data-i=hz_rec1>x<option value=2 data-i=hz_rec2>x</select></div>
 </div>
 <div id=hzT class=two><button id=hzno style="background:#b3261e;padding:26px 6px;font-size:22px"><span data-i=hz_wrong>x</span></button><button id=hzyes style="background:#1f9d46;padding:26px 6px;font-size:22px"><span data-i=hz_right>x</span></button></div>
 <div id=hzR hidden><button id=hzmicb style="width:100%;padding:22px 6px;font-size:20px;font-weight:600">🎙️</button>
@@ -983,7 +983,7 @@ E('hzshow').onclick=()=>{send('hz reveal');setTimeout(hzpoll,150)};E('hzok').onc
 E('hzmic').onchange=()=>{try{localStorage.hzmic=E('hzmic').checked?1:0}catch(e){}};
 (()=>{const m=E('hzmic');let on=true;try{on=localStorage.hzmic!=='0'}catch(e){}m.checked=hzcan&&on;m.disabled=!hzcan;E('hzmich').textContent=T(hzcan?'hz_mic_note':SRC?'hz_mic_secure':'hz_mic_browser');
 if(SRC&&!hzcan&&HP!=='0'){E('hzsec').hidden=false;E('hzsec').href='https://'+location.hostname+':'+HP+'/'}hzmicUI()})();
-const HZR=['Husary_Muallim_128kbps','Husary_64kbps'];let hzaud=null,hzplayed='',hzwait=0;
+const HZR=['Husary_Muallim_128kbps','Husary_64kbps','Alafasy_128kbps'];let hzaud=null,hzplayed='',hzwait=0;
 function hzlocalPlay(s,a,r){try{if(hzaud)hzaud.pause();clearTimeout(hzwait);hzaud=new Audio('https://everyayah.com/data/'+HZR[r]+'/'+String(s).padStart(3,'0')+String(a).padStart(3,'0')+'.mp3');
 hzaud.onended=()=>{if(E('hzauto').checked&&E('hzlocal').checked)hzwait=setTimeout(()=>{send('hz next');setTimeout(hzpoll,200)},2500+E('hztext').textContent.split(' ').length*600)};
 hzaud.onerror=()=>{E('hzerr').textContent=T('hz_local_fail')};hzaud.play().catch(()=>{E('hzerr').textContent=T('hz_local_fail')})}catch(e){}}
