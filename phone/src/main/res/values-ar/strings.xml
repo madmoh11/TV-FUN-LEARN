@@ -11,4 +11,7 @@
     <string name="no_wifi">وصّل التليفون بالواي فاي أول.</string>
     <string name="saving">عم ينحفظ الفيديو بمجلد التنزيلات…</string>
     <string name="exit_hint">اكبس رجوع مرة ثانية للخروج</string>
+    <string name="cast_title">شاشة التليفون على التلفزيون</string>
+    <string name="cast_text">كل اللي على شاشتك عم يبيّن على التلفزيون.</string>
+    <string name="cast_stop">أوقف</string>
 </resources>

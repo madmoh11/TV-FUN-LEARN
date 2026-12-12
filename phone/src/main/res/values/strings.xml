@@ -11,4 +11,7 @@
     <string name="no_wifi">Connect the phone to the Wi-Fi first.</string>
     <string name="saving">The video is being saved to Downloads…</string>
     <string name="exit_hint">Press Back again to leave</string>
+    <string name="cast_title">Phone screen on the TV</string>
+    <string name="cast_text">Everything on your screen is showing on the TV.</string>
+    <string name="cast_stop">Stop</string>
 </resources>

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.78
+
+- **The phone's screen on the TV.** The Lamma app on an Android phone (1.2) sends everything on its screen to the TV,
+  with the sound the phone plays (Android 10 and later). On the phone page, under the remote: one button to start and
+  stop, the size as a share of the TV screen (15 to 100 percent, with five quick sizes), and nine places: the four
+  corners, the middle of each side and the centre. The choice is kept. The picture turns with the phone, keeps its
+  shape, and lies under the drawing layer, so it can be drawn on. Video is H.264 from the phone's own encoder at up
+  to 1280 pixels and 30 frames a second; when the Wi-Fi falls behind, waiting frames are dropped so the picture stays
+  current. Apps that protect their picture show black. One phone at a time.
+
 ## 3.77
 
 - **A second reciter: Mishary Rashid Alafasy.** Choose him on the phone (Recitation) or with the remote, on the tile

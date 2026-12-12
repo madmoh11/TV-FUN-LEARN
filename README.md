@@ -66,6 +66,7 @@ or Apple.
 | 📣 **Call the family** | "Dinner is ready", "Bedtime" or your own message on the TV with a chime, now or every day at a set time. |
 | ✅ **Kids' chores** | Chores with points: a finished chore adds to the family board and the TV celebrates. |
 | 📖 **The memoriser's journey** | Learn the Quran by heart: listen and repeat with Al-Husary while the words hide, recite from memory with a grown-up marking each ayah, or recite to the phone's microphone and watch each word appear on the TV as you say it (a wrong word shows red until it is said right), and revise each part on the right day. |
+| 📱 **The phone's screen on the TV** | The Lamma app on an Android phone shows its screen and plays its sound on the TV, at the size and in the corner chosen on the control page. |
 | 🔊 **Volume** | Turn the TV box volume up, down or mute it from your phone. |
 | 😈 **Pranks** | Cracked screen, a fly that walks around (any size, with a shadow), a person's shadow that walks past like in a cinema, a lion that jumps out of the screen, a fake shutdown message. |
 | 🕌 **Prayer** | A banner before each prayer, and the call to prayer aloud when the time starts if you want it. Times are calculated on the device with no internet and match Amman's printed timetable. |

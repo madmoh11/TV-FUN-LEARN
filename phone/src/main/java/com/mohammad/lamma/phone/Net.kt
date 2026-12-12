@@ -2,7 +2,7 @@ package com.mohammad.lamma.phone
 
 /** Small pieces of the search for the TV that need no Android, so they can be tested on their own. */
 object Net {
-    class Tv(val ip: String, val version: String, val http: Int, val https: Int)
+    class Tv(val ip: String, val version: String, val http: Int, val https: Int, val cast: Int = 0)
 
     /** Every other address of the phone's own /24 network, nearest numbers first. */
     fun neighbours(own: String): List<String> {
@@ -15,7 +15,7 @@ object Net {
     fun parse(ip: String, body: String, askedPort: Int): Tv? {
         if (!body.contains("clock=") || !body.contains("times=")) return null
         val o = HashMap<String, String>(); for (x in body.trim().split('|')) { val i = x.indexOf('='); if (i > 0) o[x.substring(0, i)] = x.substring(i + 1) }
-        return Tv(ip, o["ver"] ?: "", o["http"]?.toIntOrNull()?.takeIf { it > 0 } ?: askedPort, o["https"]?.toIntOrNull() ?: 0)
+        return Tv(ip, o["ver"] ?: "", o["http"]?.toIntOrNull()?.takeIf { it > 0 } ?: askedPort, o["https"]?.toIntOrNull() ?: 0, o["cast"]?.toIntOrNull() ?: 0)
     }
 
     /** Only addresses of a home network may be opened with a certificate nobody signed. */

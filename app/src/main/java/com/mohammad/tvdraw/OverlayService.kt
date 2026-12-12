@@ -272,6 +272,7 @@ class DrawView(c: Context) : View(c) {
 
     // ---- notice banner (prayer alerts) ----
     var onPrayerCmd: ((List<String>) -> Unit)? = null
+    var onCastCmd: ((List<String>) -> Unit)? = null
     private var notice: String? = null
     private var noticeStart = 0L
     private val noticeMs = 25000f
@@ -459,6 +460,7 @@ class DrawView(c: Context) : View(c) {
                 "bug" -> bugCommand(p)
                 "b" -> sfx?.play("beep", 1f, true)
                 "z" -> onPrayerCmd?.invoke(p)
+                "cast" -> onCastCmd?.invoke(p)
                 "rc" -> if (p.size > 1 && Remote.known(p[1])) Remote.press(context, p[1])
                 "rec" -> when (p.getOrNull(1)) { "start" -> Recorder.ask(context); "stop" -> Recorder.stop(); "forget" -> Recorder.forget(context) }
                 "i" -> { if (p[1] == "0") showImage(null) else if (p[1] == "d") { imgDim = p[2] == "1"; invalidate() } }
@@ -548,7 +550,10 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT)
-        getSystemService(WindowManager::class.java).addView(view, lp)
+        // the drawing layer lies over the picture of a phone that shows its screen here, so both can be seen together
+        val layer = android.widget.FrameLayout(this); layer.layoutDirection = View.LAYOUT_DIRECTION_LTR; layer.addView(view, android.widget.FrameLayout.LayoutParams(-1, -1))
+        getSystemService(WindowManager::class.java).addView(layer, lp)
+        val cast = Cast(this, layer); view.onCastCmd = { cast.command(it) }; cast.start()
 
         val sfx = Sfx(this); view.sfx = sfx; view.game.sfx = sfx; view.hockey.sfx = sfx; view.snake.sfx = sfx; view.tug.sfx = sfx; view.family.sfx = sfx; view.home.sfx = sfx; view.home.start(); view.quiz.sfx = sfx; view.rps.sfx = sfx; view.kids.sfx = sfx; view.hifz.sfx = sfx; view.hifz.play = { url, done -> playUrl(url, done) }; view.hifz.stop = { stopUrl() }; view.move.sfx = sfx; view.quiz.speak = { say(it) }; view.space.sfx = sfx; view.space.speak = { say(it) }
         val ports = IntArray(2); Recorder.restore(this)
@@ -571,7 +576,7 @@ class OverlayService : Service() {
                     ui.post { if (bmp != null) { if (view.studio.active) view.studio.frame(cid, bmp) else view.cam.frame(cid, bmp) }; camBusy.set(false) }
                 } catch (e: Throwable) { camBusy.set(false) } },
                 { path -> if (path.startsWith("/p")) prayer.status() + "|http=" + ports[0] + "|https=" + ports[1] + "|acc=" + (if (KeysService.on) 1 else 0) + "|sdk=" + android.os.Build.VERSION.SDK_INT +
-                    "|rec=" + Recorder.state + "|recs=" + Recorder.seconds + "|recb=" + (if (Recorder.state == Recorder.READY) Recorder.file(this).length() else 0) + "|rece=" + java.net.URLEncoder.encode(Recorder.error, "UTF-8")
+                    "|rec=" + Recorder.state + "|recs=" + Recorder.seconds + "|recb=" + (if (Recorder.state == Recorder.READY) Recorder.file(this).length() else 0) + "|rece=" + java.net.URLEncoder.encode(Recorder.error, "UTF-8") + cast.status()
                     else if (path.startsWith("/c")) view.cam.status(path.substringAfter("c=", "x").filter { it.isLetterOrDigit() }.take(12))
                     else if (path.startsWith("/u")) view.family.status(path.substringAfter("c=", "x").filter { it.isLetterOrDigit() }.take(12)) + view.home.status()
                     else if (path.startsWith("/y")) view.hifz.status()

@@ -187,11 +187,13 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, p, res)
         if (code == ASK) { val r = asking; asking = null; if (r != null) { if (res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED }) grant(r) else r.deny() } }
+        if (code == ASK_CAST) castAsk()                                        // with or without the sound: the picture can still be shown
         if (code == ASK_MIC) { val lang = listenAfter; listenAfter = null
             if (res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED && lang != null) listen(lang) else js("error", "not-allowed") }
     }
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
+        if (req == CAST) { if (res == RESULT_OK && data != null) castGo(res, data) else castNote = "denied" }
         if (req == PICK) { val cb = picking; picking = null; cb?.onReceiveValue(if (res == RESULT_OK && data?.data != null) arrayOf(data.data!!) else null) }
     }
 
@@ -247,12 +249,39 @@ class MainActivity : Activity() {
         else if (ttsReady) now()
     }
 
+    // ---- showing this phone's screen on the TV ----
+    @Volatile private var castNote = ""              // why the last try did not start: denied (the phone's question was refused), old (that TV cannot show a phone)
+    private fun castStart() {
+        castNote = ""
+        val need = ArrayList<String>()
+        if (android.os.Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), ASK_CAST) else castAsk()
+    }
+    private fun castAsk() {
+        try { startActivityForResult((getSystemService(Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager).createScreenCaptureIntent(), CAST) }
+        catch (e: Throwable) { castNote = "denied" }
+    }
+    /** The TV is asked again where it listens for a phone's screen, since it may have been restarted since the page was opened. */
+    private fun castGo(code: Int, data: Intent) {
+        val t = tv ?: run { castNote = "old"; return }
+        Thread { val now = ask(t.ip, 1500) ?: t
+            ui.post { if (now.cast <= 0) { castNote = "old"; return@post }
+                val i = Intent(this, CastService::class.java).putExtra("code", code).putExtra("data", data).putExtra("ip", now.ip).putExtra("port", now.cast)
+                try { if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i) } catch (e: Throwable) { castNote = "denied" } } }.start()
+    }
+    private fun castStop() { castNote = ""; if (CastService.state == "on" || CastService.state == "starting") try { startService(Intent(this, CastService::class.java).setAction(CastService.STOP)) } catch (e: Throwable) { } }
+
     /** What the page can ask of the phone. Every call comes from the page's own thread, so the work is passed to the UI thread. */
     inner class Bridge {
         @JavascriptInterface fun listen(lang: String) { ui.post { this@MainActivity.listen(lang.take(12).ifEmpty { "ar-SA" }) } }
         @JavascriptInterface fun stopListen() { ui.post { stopListening() } }
         @JavascriptInterface fun pickTv() { ui.post { tv = null; sp.edit().remove("ip").apply(); lost(); status.text = ""; search() } }
         @JavascriptInterface fun speak(text: String, lang: String) { ui.post { this@MainActivity.speak(text.take(200), lang) } }
+        /** "start" asks the phone's own question and begins; "stop" ends it. */
+        @JavascriptInterface fun cast(what: String) { ui.post { if (what == "start") castStart() else castStop() } }
+        /** off, starting, on, lost, fail, denied or old; then "|1" when the sound is sent too. */
+        @JavascriptInterface fun castState(): String = (castNote.ifEmpty { CastService.state }) + "|" + (if (CastService.sound) 1 else 0)
         @JavascriptInterface fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Throwable) { "" }
     }
 
@@ -269,5 +298,5 @@ class MainActivity : Activity() {
     }
     override fun onDestroy() { try { tts?.shutdown() } catch (e: Throwable) { }; try { sr?.destroy() } catch (e: Throwable) { }; hush(false); web.destroy(); super.onDestroy() }
 
-    companion object { const val ASK = 11; const val ASK_MIC = 12; const val PICK = 13 }
+    companion object { const val ASK = 11; const val ASK_MIC = 12; const val PICK = 13; const val CAST = 14; const val ASK_CAST = 15 }
 }
