@@ -676,7 +676,7 @@ function castNow(){try{return castN?LammaNative.castState().split('|'):['off','0
 function castUI(o){const z=+o.castz||50,p=+o.castp;[...E('castz').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===z));[...E('castp').children].forEach((b,i)=>b.classList.toggle('on',i===p));
 if(document.activeElement!==E('castr')){E('castr').value=z;E('castzv').textContent=z+'%'}
 const a=castNow(),st=a[0],on=st==='on'||st==='starting';E('castb').textContent=T(on?'cast_stop':'cast_start');E('castb').style.background=on?'#b3261e':'#1a6f55';E('castb').disabled=!castN;
-E('casth').textContent=!castN?T('cast_need_app'):!(+o.cast>0)?T('cast_old'):st==='on'?T(a[1]==='1'?'cast_on_sound':'cast_on_mute')+(o.casts==='err'?' '+T('cast_tv_err'):''):st==='off'?'':T('cast_'+st)}
+E('casth').textContent=!castN?T('cast_need_app'):!(+o.cast>0)?T('cast_old'):st==='on'?T(a[1]==='1'?'cast_on_sound':'cast_on_mute')+(o.casts==='err'?' '+T('cast_tv_err')+(o.caste?' ['+o.caste+']':''):''):st==='off'?'':T('cast_'+st)}
 function castPoll(){fetch('/p').then(r=>r.text()).then(t=>{const o={};t.split('|').forEach(x=>{const i=x.indexOf('=');o[x.slice(0,i)]=x.slice(i+1)});castUI(o)}).catch(()=>{})}
 E('castb').onclick=()=>{if(!castN)return;const st=castNow()[0];LammaNative.cast(st==='on'||st==='starting'?'stop':'start');setTimeout(castPoll,700)};
 setInterval(()=>{if(!document.hidden&&E('castb').offsetParent)castPoll()},2000);castPoll();

@@ -26,8 +26,8 @@ class CastTest {
     }
 
     @Test fun thePhoneEncodesAtASizeEveryEncoderTakes() {
-        assertArrayEquals(intArrayOf(576, 1280), CastWire.encodeSize(1080, 2400)); assertArrayEquals(intArrayOf(1280, 576), CastWire.encodeSize(2400, 1080))
-        assertArrayEquals(intArrayOf(720, 1280), CastWire.encodeSize(1440, 2560)); assertArrayEquals("a small screen is not blown up", intArrayOf(480, 800), CastWire.encodeSize(480, 800))
+        assertArrayEquals("an upright phone is no taller than a TV decoder takes", intArrayOf(496, 1088), CastWire.encodeSize(1080, 2400)); assertArrayEquals(intArrayOf(1280, 576), CastWire.encodeSize(2400, 1080))
+        assertArrayEquals(intArrayOf(608, 1088), CastWire.encodeSize(1440, 2560)); assertArrayEquals("a small screen is not blown up", intArrayOf(480, 800), CastWire.encodeSize(480, 800))
         for (s in listOf(intArrayOf(1080, 2340), intArrayOf(1170, 2532), intArrayOf(1600, 2560), intArrayOf(720, 1612))) { val e = CastWire.encodeSize(s[0], s[1])
             assertEquals(0, e[0] % 16); assertEquals(0, e[1] % 16); assertTrue(maxOf(e[0], e[1]) <= 1280)
             assertEquals("the shape is kept", s[0].toFloat() / s[1], e[0].toFloat() / e[1], 0.03f) }

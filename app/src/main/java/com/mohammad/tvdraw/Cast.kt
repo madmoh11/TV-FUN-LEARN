@@ -58,7 +58,8 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
             "stop" -> session?.close()
         }
     }
-    fun status() = "|cast=$port|casts=$state|castz=$size|castp=$pos|castw=$vw|casth=$vh"
+    @Volatile private var why = ""                    // with state err: surface (the view got no surface), codec (no decoder took the picture), plus the decoders tried
+    fun status() = "|cast=$port|casts=$state|castz=$size|castp=$pos|castw=$vw|casth=$vh|caste=$why"
 
     // ---- the picture's place on the screen (UI thread) ----
     private fun layout() {
@@ -100,7 +101,7 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
             try {
                 sock.tcpNoDelay = true; sock.soTimeout = 15000
                 val inp = DataInputStream(java.io.BufferedInputStream(sock.getInputStream(), 1 shl 16))
-                state = "on"
+                state = "on"; why = ""
                 while (open) { val pk = CastWire.read(inp) ?: break
                     when (pk.kind) {
                         CastWire.VIDEO_CONFIG -> config(pk.body)
@@ -119,24 +120,54 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
             try { d?.join(600) } catch (e: Throwable) { }
             try { c?.stop() } catch (e: Throwable) { }; try { c?.release() } catch (e: Throwable) { } }
 
+        private var last: ByteArray? = null          // the last picture size and its codec data, to start over with another decoder
+        private var skip = 0                         // how many of this TV's decoders have already failed on this picture
+        @Volatile private var broken = false
+
+        /** This TV's H.264 decoders, best first: its own chip's before plain software, those that say they take this size before the rest. */
+        private fun decoders(w: Int, h: Int): List<android.media.MediaCodecInfo> {
+            val all = try { android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.filter { i -> !i.isEncoder && !i.name.endsWith(".secure") &&
+                i.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } } } catch (e: Throwable) { emptyList() }
+            fun soft(i: android.media.MediaCodecInfo) = if (android.os.Build.VERSION.SDK_INT >= 29) i.isSoftwareOnly else i.name.startsWith("OMX.google.") || i.name.startsWith("c2.android.")
+            fun fits(i: android.media.MediaCodecInfo) = try { i.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities.isSizeSupported(w, h) } catch (e: Throwable) { false }
+            return all.sortedBy { (if (fits(it)) 0 else 2) + (if (soft(it)) 1 else 0) }
+        }
+
         /** A new picture size (the phone was turned) or the first one: the decoder is made again for it. */
-        private fun config(b: ByteArray) {
+        private fun config(b: ByteArray, again: Boolean = false) {
             if (b.size < 9) return
             val w = CastWire.int(b, 0); val h = CastWire.int(b, 4); if (w !in 16..4096 || h !in 16..4096) return
-            stopCodec(); vw = w; vh = h; waitKey = true
+            if (!again) skip = 0
+            stopCodec(); vw = w; vh = h; waitKey = true; last = b; broken = false
             ui.post { show() }
-            var n = 0; while (open && surface == null && n++ < 150) Thread.sleep(20)        // the view needs a moment to get its surface
-            val s = surface ?: run { state = "err"; return }
-            try {
-                val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-                if (android.os.Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-                val c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-                c.configure(f, s, null, 0); c.start(); codec = c; state = "on"
-                feed(c, b, 8, b.size - 8, 0, MediaCodec.BUFFER_FLAG_CODEC_CONFIG, 1000)
-                drain = thread(name = "cast-draw") { val info = MediaCodec.BufferInfo()
-                    try { while (open && codec === c) { val i = c.dequeueOutputBuffer(info, 20000); if (i >= 0) c.releaseOutputBuffer(i, true) } } catch (e: Throwable) { } }
-            } catch (e: Throwable) { codec = null; state = "err" }
+            var n = 0; while (open && surface == null && n++ < 250) Thread.sleep(20)        // the view needs a moment to get its surface
+            val s = surface ?: run { state = "err"; why = "surface"; return }
+            val list = decoders(w, h); var tried = ""
+            while (true) {
+                val info = list.getOrNull(skip); if (info == null && !(list.isEmpty() && skip == 0)) break
+                var c: MediaCodec? = null
+                try {
+                    val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
+                    if (info != null && android.os.Build.VERSION.SDK_INT >= 30 && try { info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                            .isFeatureSupported(android.media.MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency) } catch (e: Throwable) { false }) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+                    val made = if (info != null) MediaCodec.createByCodecName(info.name) else MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC); c = made
+                    made.configure(f, s, null, 0); made.start()
+                    if (!feed(made, b, 8, b.size - 8, 0, MediaCodec.BUFFER_FLAG_CODEC_CONFIG, 1000)) throw IllegalStateException("no input")
+                    codec = made; state = "on"; why = ""
+                    drain = thread(name = "cast-draw") { val bi = MediaCodec.BufferInfo()
+                        try { while (open && codec === made) { val i = made.dequeueOutputBuffer(bi, 20000); if (i >= 0) made.releaseOutputBuffer(i, true) } }
+                        catch (e: Throwable) { if (codec === made) broken = true } }
+                    return
+                } catch (e: Throwable) {
+                    try { c?.release() } catch (x: Throwable) { }
+                    tried += (info?.name ?: "default") + ":" + e.javaClass.simpleName + " "; skip++
+                    if (info == null) break
+                }
+            }
+            codec = null; state = "err"; why = ("codec ${w}x$h " + tried).trim().replace('|', '/').take(160)
         }
+        /** The decoder gave up in the middle: the next one takes over from the following full frame. */
+        private fun retry() { val b = last ?: return; skip++; config(b, true) }
         private fun feed(c: MediaCodec, b: ByteArray, off: Int, len: Int, pts: Long, flags: Int, waitMs: Long): Boolean {
             val i = c.dequeueInputBuffer(waitMs * 1000); if (i < 0) return false
             val buf = c.getInputBuffer(i) ?: return false
@@ -144,11 +175,12 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
             buf.clear(); buf.put(b, off, len); c.queueInputBuffer(i, 0, len, pts, flags); return true
         }
         private fun video(b: ByteArray) {
+            if (broken) retry()
             val c = codec ?: return; if (b.size < 10) return
             val key = b[0].toInt() and 1 != 0
             if (waitKey && !key) return                                          // a frame that leans on one we never showed would only smear
             try { if (feed(c, b, 9, b.size - 9, CastWire.long(b, 1), 0, 250)) waitKey = false else waitKey = true }
-            catch (e: Throwable) { waitKey = true }
+            catch (e: Throwable) { waitKey = true; retry() }
         }
 
         private fun audioConfig(rate: Int, channels: Int) {

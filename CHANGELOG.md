@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.80
+
+- **The phone's screen on TVs that refused the picture.** Some TVs' own H.264 decoder takes nothing taller than 1088
+  lines, and an upright phone was sent 1280 high, so the TV said it could not show the picture. The phone app (1.3)
+  now sends an upright screen no taller than 1088 (a TV shows 1080 lines at most, so nothing is lost), and the TV
+  tries each of its decoders in turn, its own chip's first and plain software last, also when one gives up in the
+  middle. If none works, the phone page shows which decoders were tried and how each failed.
+
 ## 3.79
 
 - **The app no longer closes at once on a TV that has not allowed it to show over other apps.** A fresh install, or a

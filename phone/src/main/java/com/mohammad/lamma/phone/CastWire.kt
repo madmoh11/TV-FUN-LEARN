@@ -41,7 +41,9 @@ object CastWire {
 
     /** The size the phone encodes at: its screen scaled so the long side is at most [longSide], both sides a multiple of 16. */
     fun encodeSize(screenW: Int, screenH: Int, longSide: Int = 1280): IntArray {
-        val big = maxOf(screenW, screenH).coerceAtLeast(1); val k = minOf(1f, longSide.toFloat() / big)
+        val big = maxOf(screenW, screenH).coerceAtLeast(1)
+        // a TV shows 1080 lines at most, and many TV decoders take nothing taller than 1088: an upright phone is sent no taller
+        val k = minOf(minOf(1f, longSide.toFloat() / big), 1088f / screenH.coerceAtLeast(1))
         fun r(v: Int) = (Math.round(v * k / 16f) * 16).coerceAtLeast(16)
         return intArrayOf(r(screenW), r(screenH))
     }
