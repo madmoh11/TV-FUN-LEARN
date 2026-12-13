@@ -533,6 +533,7 @@ class OverlayService : Service() {
     private val ui = Handler(Looper.getMainLooper())
     private val camBusy = java.util.concurrent.atomic.AtomicBoolean(false)
     override fun onBind(i: Intent?) = null
+    companion object { @Volatile var windowOk = true }          // false while the TV has not allowed Lamma to show over other apps
 
     override fun onCreate() {
         super.onCreate()
@@ -552,7 +553,19 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT)
         // the drawing layer lies over the picture of a phone that shows its screen here, so both can be seen together
         val layer = android.widget.FrameLayout(this); layer.layoutDirection = View.LAYOUT_DIRECTION_LTR; layer.addView(view, android.widget.FrameLayout.LayoutParams(-1, -1))
-        getSystemService(WindowManager::class.java).addView(layer, lp)
+        // A TV that has not yet allowed Lamma to show over other apps refuses the window. The app keeps running without
+        // it (the home screen asks for the permission) and puts the window up as soon as it is allowed.
+        val wm = getSystemService(WindowManager::class.java)
+        fun put(): Boolean = try { wm.addView(layer, lp); true } catch (e: Throwable) { false }
+        windowOk = put()
+        if (!windowOk) {
+            val m = android.util.DisplayMetrics(); @Suppress("DEPRECATION") wm.defaultDisplay.getRealMetrics(m)      // a size to work with meanwhile
+            layer.measure(View.MeasureSpec.makeMeasureSpec(m.widthPixels, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(m.heightPixels, View.MeasureSpec.EXACTLY))
+            layer.layout(0, 0, m.widthPixels, m.heightPixels)
+            ui.postDelayed(object : Runnable { override fun run() {
+                if (android.provider.Settings.canDrawOverlays(this@OverlayService) && put()) { windowOk = true; layer.requestLayout(); view.invalidate() }
+                else ui.postDelayed(this, 2000) } }, 2000)
+        }
         val cast = Cast(this, layer); view.onCastCmd = { cast.command(it) }; cast.start()
 
         val sfx = Sfx(this); view.sfx = sfx; view.game.sfx = sfx; view.hockey.sfx = sfx; view.snake.sfx = sfx; view.tug.sfx = sfx; view.family.sfx = sfx; view.home.sfx = sfx; view.home.start(); view.quiz.sfx = sfx; view.rps.sfx = sfx; view.kids.sfx = sfx; view.hifz.sfx = sfx; view.hifz.play = { url, done -> playUrl(url, done) }; view.hifz.stop = { stopUrl() }; view.move.sfx = sfx; view.quiz.speak = { say(it) }; view.space.sfx = sfx; view.space.speak = { say(it) }

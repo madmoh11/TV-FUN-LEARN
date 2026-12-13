@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.79
+
+- **The app no longer closes at once on a TV that has not allowed it to show over other apps.** A fresh install, or a
+  new TV, starts without that permission, and Lamma used to stop the moment it was opened. Now the home screen opens,
+  says which permission is missing and opens the TV's setting for it where the TV has one (otherwise it shows the ADB
+  command). The drawing layer appears by itself within two seconds of the permission being given, with no restart.
+
 ## 3.78
 
 - **The phone's screen on the TV.** The Lamma app on an Android phone (1.2) sends everything on its screen to the TV,

@@ -233,6 +233,11 @@
     <string name="pad_hz_ayahs">الآيات %1$s – %2$s</string>
     <string name="pad_hz_m_listen">🎧 استمع واحفظ</string>
     <string name="pad_hz_m_read">🎤 سمّع بمايك الريموت</string>
+    <string name="ov_title">ناقص إذن واحد</string>
+    <string name="ov_text">لمّة ترسم وتلعب وتعرض الهاتف فوق صورة التلفزيون. اسمح لها بالظهور فوق التطبيقات: الإعدادات ← التطبيقات ← وصول خاص للتطبيقات ← الظهور فوق التطبيقات ← لمّة.\n\nإذا ما في هذا الخيار بتلفزيونك، نفّذ من كمبيوتر أو هاتف فيه ADB:\nadb shell appops set %s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="ov_text_adb">لمّة ترسم وتلعب وتعرض الهاتف فوق صورة التلفزيون، وهذا التلفزيون لسا ما سمح لها. نفّذ مرة واحدة من كمبيوتر أو هاتف فيه ADB:\n\nadb shell appops set %s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="ov_open">افتح الإعداد</string>
+    <string name="ov_later">لاحقاً</string>
     <string name="pad_hz_reciter">🎙 القارئ: %s</string>
     <string-array name="hz_reciters"><item>الحصري (المعلّم)</item><item>الحصري (مرتّل)</item><item>مشاري العفاسي</item></string-array>
     <string name="pad_hz_m_test">✅ اختبر نفسك</string>

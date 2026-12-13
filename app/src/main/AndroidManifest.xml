@@ -12,6 +12,8 @@
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <intent><action android:name="android.speech.RecognitionService"/></intent>
+        <intent><action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION"/></intent>
+        <intent><action android:name="android.settings.APPLICATION_DETAILS_SETTINGS"/><data android:scheme="package"/></intent>
     </queries>
     <application android:networkSecurityConfig="@xml/net" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:banner="@drawable/banner" android:supportsRtl="true">
         <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape"

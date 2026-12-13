@@ -105,8 +105,26 @@ class HomeActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); ui.removeCallbacks(tick); ui.post(tick) }
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); page?.let { closeExtra() }; if (!Flight.active) TvPad.stop() }
+    override fun onResume() { super.onResume(); ui.removeCallbacks(tick); ui.post(tick); askOverlay() }
+
+    // ---- a TV that has not allowed Lamma to show over other apps: say so, and open the setting where the TV has one ----
+    private var overlayAsk: android.app.AlertDialog? = null
+    private fun overlaySettings(): Intent? {
+        val pkg = android.net.Uri.parse("package:$packageName")
+        for (i in listOf(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg), Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))) if (i.resolveActivity(packageManager) != null) return i
+        return null
+    }
+    private fun askOverlay() {
+        overlayAsk?.dismiss(); overlayAsk = null
+        if (android.provider.Settings.canDrawOverlays(this)) return
+        val go = overlaySettings()
+        val b = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.ov_title)
+            .setMessage(getString(if (go != null) R.string.ov_text else R.string.ov_text_adb, packageName)).setNegativeButton(R.string.ov_later, null)
+        if (go != null) b.setPositiveButton(R.string.ov_open) { _, _ -> try { startActivity(go) } catch (e: Throwable) { } }
+        overlayAsk = try { b.show() } catch (e: Throwable) { null }
+    }
+    override fun onPause() { super.onPause(); overlayAsk?.dismiss(); overlayAsk = null; ui.removeCallbacks(tick); page?.let { closeExtra() }; if (!Flight.active) TvPad.stop() }
 
     // ---- building blocks ----
     private fun label(t: String, size: Float, color: Int = Color.WHITE): TextView = TextView(this).apply {
