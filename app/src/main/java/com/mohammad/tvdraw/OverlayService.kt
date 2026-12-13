@@ -533,7 +533,7 @@ class OverlayService : Service() {
     private val ui = Handler(Looper.getMainLooper())
     private val camBusy = java.util.concurrent.atomic.AtomicBoolean(false)
     override fun onBind(i: Intent?) = null
-    companion object { @Volatile var windowOk = true }          // false while the TV has not allowed Lamma to show over other apps
+    companion object { @Volatile var windowOk = true; @Volatile var cast: Cast? = null }          // false while the TV has not allowed Lamma to show over other apps
 
     override fun onCreate() {
         super.onCreate()
@@ -566,7 +566,7 @@ class OverlayService : Service() {
                 if (android.provider.Settings.canDrawOverlays(this@OverlayService) && put()) { windowOk = true; layer.requestLayout(); view.invalidate() }
                 else ui.postDelayed(this, 2000) } }, 2000)
         }
-        val cast = Cast(this, layer); view.onCastCmd = { cast.command(it) }; cast.start()
+        val cast = Cast(this, layer); view.onCastCmd = { cast.command(it) }; cast.start(); OverlayService.cast = cast
 
         val sfx = Sfx(this); view.sfx = sfx; view.game.sfx = sfx; view.hockey.sfx = sfx; view.snake.sfx = sfx; view.tug.sfx = sfx; view.family.sfx = sfx; view.home.sfx = sfx; view.home.start(); view.quiz.sfx = sfx; view.rps.sfx = sfx; view.kids.sfx = sfx; view.hifz.sfx = sfx; view.hifz.play = { url, done -> playUrl(url, done) }; view.hifz.stop = { stopUrl() }; view.move.sfx = sfx; view.quiz.speak = { say(it) }; view.space.sfx = sfx; view.space.speak = { say(it) }
         val ports = IntArray(2); Recorder.restore(this)

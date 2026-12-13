@@ -124,7 +124,7 @@ class HomeActivity : Activity() {
         if (go != null) b.setPositiveButton(R.string.ov_open) { _, _ -> try { startActivity(go) } catch (e: Throwable) { } }
         overlayAsk = try { b.show() } catch (e: Throwable) { null }
     }
-    override fun onPause() { super.onPause(); overlayAsk?.dismiss(); overlayAsk = null; ui.removeCallbacks(tick); page?.let { closeExtra() }; if (!Flight.active) TvPad.stop() }
+    override fun onPause() { super.onPause(); castDone(); overlayAsk?.dismiss(); overlayAsk = null; ui.removeCallbacks(tick); page?.let { closeExtra() }; if (!Flight.active) TvPad.stop() }
 
     // ---- building blocks ----
     private fun label(t: String, size: Float, color: Int = Color.WHITE): TextView = TextView(this).apply {
@@ -192,7 +192,8 @@ class HomeActivity : Activity() {
             tile(getString(R.string.home_ruqyah), "", 0xFF1F7A4D.toInt(), 300f, 170f) { openRuqyah() },
             tile(getString(R.string.home_kursi), "", 0xFF1F7A4D.toInt(), 300f, 170f) { openPages(getString(R.string.home_kursi), { Daily.ranges(it, listOf(intArrayOf(2, 255, 255))) }, true) }))
         row(col, getString(R.string.app_name), listOf(
-            tile(getString(R.string.home_phone), "", 0xFF5B3FA8.toInt(), 420f, 170f) { showPhone() }))
+            tile(getString(R.string.home_phone), "", 0xFF5B3FA8.toInt(), 420f, 170f) { showPhone() },
+            tile(getString(R.string.home_cast), "", 0xFF1A6F55.toInt(), 420f, 170f) { castAdjust() }))
         row(col, getString(R.string.pad_row), listOf(
             tile(getString(R.string.pad_hifz), "", 0xFF0F6B63.toInt(), 330f, 170f) { openHifz() },
             tile(getString(R.string.pad_fly), "", 0xFF14508A.toInt(), 330f, 170f) { Flight.command(this, listOf("fl", "on", "1"), TvPad.CID) },
@@ -402,7 +403,19 @@ class HomeActivity : Activity() {
         showExtra(box); ok.requestFocus()
     }
 
+    // ---- the remote moves the picture of a phone that is showing its screen ----
+    private var castKeys = false
+    private fun castAdjust() { val c = OverlayService.cast
+        if (c == null || c.state != "on") { android.widget.Toast.makeText(this, R.string.cast_none, android.widget.Toast.LENGTH_LONG).show(); return }
+        castKeys = true; c.adjust(true) }
+    private fun castDone() { castKeys = false; OverlayService.cast?.adjust(false) }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (castKeys) { val c = OverlayService.cast
+            if (c == null || c.state != "on" || !c.adjusting) castDone()
+            else { if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || e.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(e)
+                if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) { if (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_ESCAPE) castDone() else c.key(e.keyCode) }
+                return true } }
         if (TvPad.game != "") { if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || e.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(e)
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) TvPad.key(e.keyCode); return true }        // a game is being played with the remote: the keys are the game's
         val p = page

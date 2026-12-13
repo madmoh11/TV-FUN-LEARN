@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.81
+
+- **The phone's screen: the remote, filling, pausing and quality.** (Phone app 1.4.)
+  - *The TV's remote moves the picture.* A new tile on the home screen, "Move the phone's picture": the arrows choose
+    among the nine places, OK steps through the sizes, Menu or Play/Pause switches filling, Back ends. It works while
+    Lamma's home screen is in front; over other apps Android gives the remote's keys to that app.
+  - *Filling the screen.* A phone held sideways can cover its whole box, so a 20:9 phone fills a 16:9 TV with no dark
+    bars and loses a little of its two ends. An upright phone is never cut.
+  - *Pause.* From the phone page or from the phone's notification: the TV keeps the last picture and gets neither new
+    pictures nor sound until the phone goes on, and shows a pause mark meanwhile.
+  - *Quality.* Light (960 pixels, 24 frames, 2 Mbit/s), balanced (1280, 30, 5), sharp (1920, 30, 10) and smooth
+    (1280, 60, 8). It is kept on the phone and can be changed while showing. The phone no longer sends more frames a
+    second than the chosen quality, also on a 120 Hz screen.
+
 ## 3.80
 
 - **The phone's screen on TVs that refused the picture.** Some TVs' own H.264 decoder takes nothing taller than 1088

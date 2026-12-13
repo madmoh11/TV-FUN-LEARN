@@ -14,4 +14,7 @@
     <string name="cast_title">شاشة التليفون على التلفزيون</string>
     <string name="cast_text">كل اللي على شاشتك عم يبيّن على التلفزيون.</string>
     <string name="cast_stop">أوقف</string>
+    <string name="cast_pause">إيقاف مؤقت</string>
+    <string name="cast_resume">كمّل</string>
+    <string name="cast_text_paused">متوقف مؤقتاً: التلفزيون ثابت على آخر صورة وما بيشوف شي جديد.</string>
 </resources>

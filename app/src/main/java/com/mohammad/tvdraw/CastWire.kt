@@ -16,6 +16,7 @@ object CastWire {
     const val AUDIO_CONFIG = 3      // sample rate, channels
     const val AUDIO = 4             // 16-bit samples
     const val BYE = 5
+    const val PAUSE = 6             // one byte: 1 the phone holds its picture back (sent again every two seconds, so the TV keeps waiting), 0 it goes on
     const val MAX = 4 * 1024 * 1024
     val PORTS = listOf(8790, 8791, 8792, 9330)
 
@@ -58,14 +59,26 @@ object CastBox {
      * [size] percent of the screen's width and height. [pos] is 0..8, counted like a phone's keypad: 0 top left,
      * 1 top middle, 2 top right, 3 middle left, 4 the centre, ... 8 bottom right.
      */
-    fun place(sw: Int, sh: Int, vw: Int, vh: Int, size: Int, pos: Int): IntArray {
+    fun place(sw: Int, sh: Int, vw: Int, vh: Int, size: Int, pos: Int, fill: Boolean = false): IntArray {
         val s = size.coerceIn(15, 100) / 100f; val vw1 = vw.coerceAtLeast(1); val vh1 = vh.coerceAtLeast(1)
         val k = minOf(sw * s / vw1, sh * s / vh1)
-        val w = Math.round(vw1 * k).coerceIn(1, sw); val h = Math.round(vh1 * k).coerceIn(1, sh)
+        val full = fills(vw1, vh1, fill)                       // the box takes the screen's own shape and the picture is cut to cover it
+        val w = (if (full) Math.round(sw * s) else Math.round(vw1 * k)).coerceIn(1, sw); val h = (if (full) Math.round(sh * s) else Math.round(vh1 * k)).coerceIn(1, sh)
         val m = if (size >= 100) 0 else Math.round(sh * MARGIN)
         val p = pos.coerceIn(0, 8); val col = p % 3; val row = p / 3
         val x = when (col) { 0 -> m; 1 -> (sw - w) / 2; else -> sw - w - m }.coerceIn(0, sw - w)
         val y = when (row) { 0 -> m; 1 -> (sh - h) / 2; else -> sh - h - m }.coerceIn(0, sh - h)
         return intArrayOf(x, y, w, h)
     }
+    /** Filling is for a phone held sideways: an upright one would lose most of its picture. */
+    fun fills(vw: Int, vh: Int, fill: Boolean) = fill && vw > vh
+    /** How much a picture of vw x vh, stretched over a box of bw x bh, must grow sideways and upwards to cover the box in its own shape. */
+    fun cover(vw: Int, vh: Int, bw: Int, bh: Int): FloatArray {
+        val a = vw.coerceAtLeast(1).toFloat() / vh.coerceAtLeast(1); val b = bw.coerceAtLeast(1).toFloat() / bh.coerceAtLeast(1)
+        return if (a > b) floatArrayOf(a / b, 1f) else floatArrayOf(1f, b / a)
+    }
+    /** The place a remote's arrow leads to from [pos]: dx and dy are -1, 0 or 1. */
+    fun step(pos: Int, dx: Int, dy: Int): Int { val p = pos.coerceIn(0, 8); return (p / 3 + dy).coerceIn(0, 2) * 3 + (p % 3 + dx).coerceIn(0, 2) }
+    /** The size after [size] in the quick sizes, back to the smallest after the largest. */
+    fun nextSize(size: Int): Int = SIZES.firstOrNull { it > size } ?: SIZES[0]
 }

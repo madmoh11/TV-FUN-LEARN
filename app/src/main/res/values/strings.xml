@@ -243,6 +243,9 @@
     <string name="pad_hz_ayahs">Ayahs %1$s – %2$s</string>
     <string name="pad_hz_m_listen">🎧 Listen and learn</string>
     <string name="pad_hz_m_read">🎤 Recite to the remote\'s microphone</string>
+    <string name="home_cast">📱 Move the phone\'s picture</string>
+    <string name="cast_none">No phone is showing its screen now. Start it from the Lamma app on the phone.</string>
+    <string name="cast_adjust_tip">Arrows: place  •  OK: size  •  Menu or ⏯: fill  •  Back: done</string>
     <string name="ov_title">One permission is missing</string>
     <string name="ov_text">Lamma draws, plays and shows the phone on top of the TV picture. Allow it to display over other apps: Settings → Apps → Special app access → Display over other apps → Lamma.\n\nIf this TV has no such setting, run from a computer or phone with ADB:\nadb shell appops set %s SYSTEM_ALERT_WINDOW allow</string>
     <string name="ov_text_adb">Lamma draws, plays and shows the phone on top of the TV picture, and this TV has not allowed it yet. Run once from a computer or phone with ADB:\n\nadb shell appops set %s SYSTEM_ALERT_WINDOW allow</string>

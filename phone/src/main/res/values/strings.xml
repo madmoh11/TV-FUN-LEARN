@@ -14,4 +14,7 @@
     <string name="cast_title">Phone screen on the TV</string>
     <string name="cast_text">Everything on your screen is showing on the TV.</string>
     <string name="cast_stop">Stop</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_resume">Go on</string>
+    <string name="cast_text_paused">Paused: the TV keeps the last picture and sees nothing new.</string>
 </resources>

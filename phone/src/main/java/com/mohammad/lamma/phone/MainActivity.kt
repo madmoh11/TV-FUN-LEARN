@@ -279,9 +279,15 @@ class MainActivity : Activity() {
         @JavascriptInterface fun pickTv() { ui.post { tv = null; sp.edit().remove("ip").apply(); lost(); status.text = ""; search() } }
         @JavascriptInterface fun speak(text: String, lang: String) { ui.post { this@MainActivity.speak(text.take(200), lang) } }
         /** "start" asks the phone's own question and begins; "stop" ends it. */
-        @JavascriptInterface fun cast(what: String) { ui.post { if (what == "start") castStart() else castStop() } }
+        @JavascriptInterface fun cast(what: String) { ui.post { val live = CastService.state == "on" || CastService.state == "starting"
+            when { what == "start" -> castStart()
+                what == "pause" || what == "resume" -> if (live) try { startService(Intent(this@MainActivity, CastService::class.java).setAction(CastService.PAUSE).putExtra("on", what == "pause")) } catch (e: Throwable) { }
+                what.length == 2 && what[0] == 'q' -> { val q = (what[1] - '0').coerceIn(0, CastService.QUALITIES.size - 1); getSharedPreferences("cast", 0).edit().putInt("q", q).apply()
+                    if (live) try { startService(Intent(this@MainActivity, CastService::class.java).setAction(CastService.QUALITY).putExtra("q", q)) } catch (e: Throwable) { } }
+                else -> castStop() } } }
         /** off, starting, on, lost, fail, denied or old; then "|1" when the sound is sent too. */
-        @JavascriptInterface fun castState(): String = (castNote.ifEmpty { CastService.state }) + "|" + (if (CastService.sound) 1 else 0)
+        /** state | sound sent (1 or 0) | held back (1 or 0) | the chosen quality (0..3) */
+        @JavascriptInterface fun castState(): String = (castNote.ifEmpty { CastService.state }) + "|" + (if (CastService.sound) 1 else 0) + "|" + (if (CastService.paused) 1 else 0) + "|" + CastService.savedQuality(this@MainActivity)
         @JavascriptInterface fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Throwable) { "" }
     }
 

@@ -33,6 +33,11 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
     @Volatile var state = "off"; private set          // off, on (a phone is showing), err (this TV could not decode it)
     @Volatile var size = sp.getInt("size", 50); private set
     @Volatile var pos = sp.getInt("pos", 8); private set
+    @Volatile var fill = sp.getBoolean("fill", false); private set       // a phone held sideways covers its whole box, losing its long ends
+    @Volatile var paused = false; private set                           // the phone holds its picture back: the last one stays
+    @Volatile var adjusting = false; private set                        // the TV's remote is moving the picture
+    private var badge: android.widget.TextView? = null
+    private var tip: android.widget.TextView? = null
     @Volatile private var vw = 0
     @Volatile private var vh = 0
     @Volatile private var session: Session? = null
@@ -55,23 +60,45 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
         when (p.getOrNull(1)) {
             "size" -> { size = (p.getOrNull(2)?.toIntOrNull() ?: size).coerceIn(15, 100); sp.edit().putInt("size", size).apply(); ui.post { layout() } }
             "pos" -> { pos = (p.getOrNull(2)?.toIntOrNull() ?: pos).coerceIn(0, 8); sp.edit().putInt("pos", pos).apply(); ui.post { layout() } }
+            "fill" -> { fill = p.getOrNull(2) == "1"; sp.edit().putBoolean("fill", fill).apply(); ui.post { layout() } }
             "stop" -> session?.close()
         }
     }
+    /** The TV's remote moves the picture while Lamma's home screen is in front: the arrows choose the place, OK the next size. */
+    fun adjust(on: Boolean) { adjusting = on && state == "on"; ui.post { layout() } }
+    fun key(code: Int): Boolean {
+        when (code) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> command(listOf("cast", "pos", "${CastBox.step(pos, -1, 0)}"))
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> command(listOf("cast", "pos", "${CastBox.step(pos, 1, 0)}"))
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> command(listOf("cast", "pos", "${CastBox.step(pos, 0, -1)}"))
+            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> command(listOf("cast", "pos", "${CastBox.step(pos, 0, 1)}"))
+            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> command(listOf("cast", "size", "${CastBox.nextSize(size)}"))
+            android.view.KeyEvent.KEYCODE_MENU, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> command(listOf("cast", "fill", if (fill) "0" else "1"))
+            else -> return false
+        }
+        return true
+    }
     @Volatile private var why = ""                    // with state err: surface (the view got no surface), codec (no decoder took the picture), plus the decoders tried
-    fun status() = "|cast=$port|casts=$state|castz=$size|castp=$pos|castw=$vw|casth=$vh|caste=$why"
+    fun status() = "|cast=$port|casts=$state|castz=$size|castp=$pos|castw=$vw|casth=$vh|castfill=${if (fill) 1 else 0}|castpause=${if (paused) 1 else 0}|caste=$why"
 
     // ---- the picture's place on the screen (UI thread) ----
     private fun layout() {
         val t = tex ?: return; val sw = layer.width; val sh = layer.height
         if (sw <= 0 || sh <= 0 || vw <= 0 || vh <= 0) return
-        val b = CastBox.place(sw, sh, vw, vh, size, pos)
+        val b = CastBox.place(sw, sh, vw, vh, size, pos, fill)
         fun put(v: View, x: Int, y: Int, w: Int, h: Int) { val lp = v.layoutParams as FrameLayout.LayoutParams
             if (lp.width != w || lp.height != h || lp.leftMargin != x || lp.topMargin != y) { lp.width = w; lp.height = h; lp.leftMargin = x; lp.topMargin = y; lp.gravity = Gravity.TOP or Gravity.LEFT; v.layoutParams = lp } }
         val e = if (size >= 100) 0 else maxOf(2, sh / 360)                    // a thin dark edge, so the picture stands out from what is behind it
         frame?.let { put(it, (b[0] - e).coerceAtLeast(0), (b[1] - e).coerceAtLeast(0), minOf(sw, b[2] + 2 * e), minOf(sh, b[3] + 2 * e)); it.visibility = if (e == 0) View.GONE else View.VISIBLE }
         put(t, b[0], b[1], b[2], b[3])
+        if (CastBox.fills(vw, vh, fill)) { val k = CastBox.cover(vw, vh, b[2], b[3]); t.setTransform(android.graphics.Matrix().apply { setScale(k[0], k[1], b[2] / 2f, b[3] / 2f) }) }
+        else t.setTransform(null)
+        badge?.let { val d = (sh * 0.07f).toInt().coerceAtLeast(24); put(it, b[0] + maxOf(4, sh / 120), b[1] + maxOf(4, sh / 120), d, d); it.visibility = if (paused) View.VISIBLE else View.GONE }
+        tip?.let { it.visibility = if (adjusting) View.VISIBLE else View.GONE }
     }
+    private fun label(text: String, sizePx: Float): android.widget.TextView = android.widget.TextView(ctx).apply { this.text = text; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx); includeFontPadding = false
+        background = android.graphics.drawable.GradientDrawable().apply { setColor(0xD9101018.toInt()); cornerRadius = sizePx } }
     private fun show() {
         if (tex != null) { layout(); return }
         val f = View(ctx); f.setBackgroundColor(0xE6000000.toInt()); frame = f
@@ -83,9 +110,14 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) { }
         }
         layer.addView(f, 0, FrameLayout.LayoutParams(1, 1)); layer.addView(t, 1, FrameLayout.LayoutParams(1, 1))
+        val sh = layer.height.coerceAtLeast(360)
+        val bd = label("\u23F8", sh * 0.04f); bd.visibility = View.GONE; badge = bd; layer.addView(bd, 2, FrameLayout.LayoutParams(1, 1))
+        val tp = label(ctx.getString(R.string.cast_adjust_tip), sh * 0.03f); tp.visibility = View.GONE; tp.setPadding(sh / 30, sh / 90, sh / 30, sh / 90); tip = tp
+        layer.addView(tp, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = sh / 14 })
         layout()
     }
-    private fun hide() { tex?.let { layer.removeView(it) }; frame?.let { layer.removeView(it) }; tex = null; frame = null; surface = null }
+    private fun hide() { tex?.let { layer.removeView(it) }; frame?.let { layer.removeView(it) }; badge?.let { layer.removeView(it) }; tip?.let { layer.removeView(it) }
+        tex = null; frame = null; badge = null; tip = null; surface = null; adjusting = false }
 
     private inner class Session(private val sock: Socket) {
         @Volatile private var open = true
@@ -101,19 +133,20 @@ class Cast(private val ctx: Context, private val layer: FrameLayout) {
             try {
                 sock.tcpNoDelay = true; sock.soTimeout = 15000
                 val inp = DataInputStream(java.io.BufferedInputStream(sock.getInputStream(), 1 shl 16))
-                state = "on"; why = ""
+                state = "on"; why = ""; paused = false
                 while (open) { val pk = CastWire.read(inp) ?: break
                     when (pk.kind) {
                         CastWire.VIDEO_CONFIG -> config(pk.body)
                         CastWire.VIDEO -> video(pk.body)
                         CastWire.AUDIO_CONFIG -> audioConfig(CastWire.int(pk.body, 0), CastWire.int(pk.body, 4))
                         CastWire.AUDIO -> { if (sound.size > 25) { repeat(12) { sound.poll() } }; sound.offer(pk.body) }      // behind by half a second: catch up
+                        CastWire.PAUSE -> { val p = pk.body.isNotEmpty() && pk.body[0].toInt() == 1; if (p != paused) { paused = p; if (!p) waitKey = true; ui.post { layout() } } }
                         CastWire.BYE -> open = false
                     } }
             } catch (e: Throwable) { }
             open = false; try { sock.close() } catch (e: Throwable) { }
             stopCodec(); try { track?.pause(); track?.flush(); track?.release() } catch (e: Throwable) { }; track = null
-            if (session === this) { session = null; if (state != "err") state = "off"; vw = 0; vh = 0; ui.post { if (session == null) hide() } }
+            if (session === this) { session = null; paused = false; if (state != "err") state = "off"; vw = 0; vh = 0; ui.post { if (session == null) hide() } }
         }
 
         private fun stopCodec() { val c = codec; codec = null; val d = drain; drain = null

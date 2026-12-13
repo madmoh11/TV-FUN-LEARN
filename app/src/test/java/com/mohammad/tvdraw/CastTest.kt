@@ -55,4 +55,19 @@ class CastTest {
         val tv = body("src/main/java/com/mohammad/tvdraw/CastWire.kt"); val phone = body("../phone/src/main/java/com/mohammad/lamma/phone/CastWire.kt")
         assertTrue(tv.length > 500); assertEquals(tv, phone)
     }
+
+    @Test fun aSidewaysPhoneCanFillItsBoxAndAnUprightOneIsNeverCut() {
+        val sw = 1920; val sh = 1080
+        assertArrayEquals("20:9 covers the whole TV", intArrayOf(0, 0, 1920, 1080), CastBox.place(sw, sh, 1280, 576, 100, 4, true))
+        assertArrayEquals("without filling it keeps its shape", intArrayOf(0, 108, 1920, 864), CastBox.place(sw, sh, 1280, 576, 100, 4, false))
+        var b = CastBox.place(sw, sh, 1280, 576, 50, 8, true); assertEquals(960, b[2]); assertEquals(540, b[3])
+        assertArrayEquals("upright: the same with and without", CastBox.place(sw, sh, 496, 1088, 70, 2, false), CastBox.place(sw, sh, 496, 1088, 70, 2, true))
+        val k = CastBox.cover(1280, 576, 1920, 1080); assertEquals(1.25f, k[0], 0.001f); assertEquals(1f, k[1], 0.001f)       // a fifth of the width goes
+        val k2 = CastBox.cover(1280, 960, 1920, 1080); assertEquals(1f, k2[0], 0.001f); assertEquals(1.3333f, k2[1], 0.001f)
+    }
+    @Test fun theRemoteWalksThePlacesAndTheSizes() {
+        assertEquals(7, CastBox.step(8, -1, 0)); assertEquals(8, CastBox.step(8, 1, 0)); assertEquals(5, CastBox.step(8, 0, -1)); assertEquals(8, CastBox.step(8, 0, 1))
+        assertEquals(1, CastBox.step(4, 0, -1)); assertEquals(3, CastBox.step(4, -1, 0)); assertEquals(0, CastBox.step(0, -1, -1))
+        assertEquals(35, CastBox.nextSize(25)); assertEquals(70, CastBox.nextSize(50)); assertEquals(100, CastBox.nextSize(70)); assertEquals(25, CastBox.nextSize(100)); assertEquals(50, CastBox.nextSize(40))
+    }
 }

@@ -16,6 +16,7 @@ object CastWire {
     const val AUDIO_CONFIG = 3      // sample rate, channels
     const val AUDIO = 4             // 16-bit samples
     const val BYE = 5
+    const val PAUSE = 6             // one byte: 1 the phone holds its picture back (sent again every two seconds, so the TV keeps waiting), 0 it goes on
     const val MAX = 4 * 1024 * 1024
     val PORTS = listOf(8790, 8791, 8792, 9330)
 
