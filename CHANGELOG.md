@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.83
+
+- **The slingshot aims with the phone on every phone.** The Lamma app on the phone (1.5) now reads the phone's own
+  motion sensors and hands where it points to the game, so aiming by turning and lifting the phone no longer depends
+  on the browser being allowed to read them. The direction is taken halfway between the phone's top edge and its
+  back, which stays steady whether the phone lies nearly flat or stands nearly upright, and it does not use the
+  compass, so it does not jitter near metal or speakers.
+
 ## 3.82
 
 - **A new game: the slingshot.** One to six players stand in a bright field, seen from behind, and shoot stones at

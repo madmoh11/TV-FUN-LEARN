@@ -1132,6 +1132,9 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
 const SGC=['#ff5a4f','#2f80ff','#34c759','#ff9f0a','#bf5af2','#00c7be'],sgc=E('sgcv'),sgx=sgc.getContext('2d');
 function sgo(e){if(e.alpha==null||e.beta==null)return;sgori=true;if(!sgbase)sgbase=[e.alpha,e.beta];const da=((e.alpha-sgbase[0]+540)%360)-180,db=e.beta-sgbase[1];
 sgaim=[Math.min(1,Math.max(0,.5-da/44)),Math.min(1,Math.max(0,.4-db/30))]}
+const sgnat=!!(window.LammaNative&&LammaNative.motion&&LammaNative.pose);let sgn0=-1;
+function sgnative(){let a;try{a=LammaNative.pose().split('|')}catch(e){return}const n=+a[2];if(sgn0<0){sgn0=n;return}if(n===sgn0)return;sgori=true;const yaw=+a[0],pit=+a[1];if(!sgbase)sgbase=[yaw,pit];
+const da=((yaw-sgbase[0]+540)%360)-180,db=pit-sgbase[1];sgaim=[Math.min(1,Math.max(0,.5+da/40)),Math.min(1,Math.max(0,.4-db/28))]}
 function sggeo(){const W=sgc.width,H=sgc.height;return{W,H,cx:W/2,ry:H*.5,py:H*.5,fw:Math.min(W*.27,H*.2),max:H*.34,tv:{x:W*.2,y:H*.03,w:W*.6,h:W*.6*9/16}}}
 function sgdraw(){sgraf=0;if(!sgin)return;const r=sgc.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(sgc.width!==Math.round(r.width*d)||sgc.height!==Math.round(r.height*d)){sgc.width=Math.round(r.width*d);sgc.height=Math.round(r.height*d)}
 const g=sggeo(),{W,H,cx}=g,x=sgx,now=performance.now(),hz=H*.36;
@@ -1175,8 +1178,8 @@ sgc.onpointermove=e=>{const p=sgpt(e);if(e.pointerId===sgapid){sgtv(p);return}if
 sgc.onpointerup=sgc.onpointercancel=e=>{if(e.pointerId===sgapid){sgapid=-1;return}if(e.pointerId!==sgpid)return;sgpid=-1;const g=sggeo(),pl=sgpull;sgpull=null;if(!pl)return;const pw=Math.hypot(pl[0],pl[1])/g.max,now=performance.now();sgsnap=now+260;
 if(pw<.18||e.type==='pointercancel')return;const side=pl[0]/g.max;send('sl aim '+sgaim[0].toFixed(3)+' '+sgaim[1].toFixed(3));send('sl fire '+pw.toFixed(2)+' '+side.toFixed(2));
 sgfly={t:now,x:g.cx+pl[0],y:g.py+pl[1],tx:g.cx-pl[0]*1.2};sgload=now+520;if(navigator.vibrate)navigator.vibrate(25)};
-setInterval(()=>{if(!sgin)return;const s='sl aim '+sgaim[0].toFixed(3)+' '+sgaim[1].toFixed(3);if(s!==sgsent){sgsent=s;send(s)}},70);
-function sgout(){fs(false);E('sgopt').hidden=true;sgin=false;clearInterval(sgt);sgt=0;sgseq=-1;sgpull=null;sgpid=-1;sgfly=null;E('sgplay').hidden=true;removeEventListener('deviceorientation',sgo);cancelAnimationFrame(sgraf);sgraf=0}
+setInterval(()=>{if(!sgin)return;if(sgnat)sgnative();const s='sl aim '+sgaim[0].toFixed(3)+' '+sgaim[1].toFixed(3);if(s!==sgsent){sgsent=s;send(s)}},45);
+function sgout(){if(sgnat)try{LammaNative.motion(false)}catch(e){}fs(false);E('sgopt').hidden=true;sgin=false;clearInterval(sgt);sgt=0;sgseq=-1;sgpull=null;sgpid=-1;sgfly=null;E('sgplay').hidden=true;removeEventListener('deviceorientation',sgo);cancelAnimationFrame(sgraf);sgraf=0}
 function sgpoll(){fetch('/sl?c='+CID).then(r=>r.text()).then(t=>{const a=t.split('|');if(a.length<13)return;const st=+a[0];
 if(a[2]!=='1'){if(sgin||st===0){sgout();return}if(+a[6]>=6)E('sgh').textContent=T('k_full');return}
 if(!sgin){sgin=true;sgseq=+a[7];E('sgplay').hidden=false;document.body.classList.add('playing');if(!sgraf)sgraf=requestAnimationFrame(sgdraw)}
@@ -1187,8 +1190,8 @@ m.textContent=st===1?T(sgori?'sg_lobby':'sg_lobby_touch'):st===4?(a[5]==='1'&&+a
 if(+a[7]!==sgseq){sgseq=+a[7];const pts=+a[8];if(pts>0){sgpop={t:performance.now(),s:'+'+pts,c:'#ffd60a'};if(navigator.vibrate)navigator.vibrate([40,30,90])}}}).catch(()=>{})}
 E('sgjoin').onclick=async()=>{if(gside>=0){send('y leave');gout()}if(hside>=0){send('h leave');hout()}if(jside>=0){send('j leave');jout()}if(kside>=0){send('tug leave');kout()}if(qin){send('sr leave');qout()}if(min){send('mv leave');mout()}if(zin){send('qz leave');zout()}if(rin){send('rps leave');rout()}
 fs(true);send('sl join '+(enc(nm.value.trim())||'%20'));if(!sgt)sgt=setInterval(sgpoll,250);setTimeout(sgpoll,150);
-try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
-sgbase=null;sgori=false;sgaim=[.5,.4];removeEventListener('deviceorientation',sgo);addEventListener('deviceorientation',sgo)};
+try{if(!sgnat&&window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+sgbase=null;sgori=false;sgaim=[.5,.4];sgn0=-1;removeEventListener('deviceorientation',sgo);if(sgnat){try{LammaNative.motion(true)}catch(e){}}else addEventListener('deviceorientation',sgo)};
 E('sgstart').onclick=()=>{sgbase=null;send('sl start');setTimeout(sgpoll,150)};E('sgleave').onclick=()=>{send('sl leave');sgout()};E('sgstop').onclick=()=>{send('sl stop');sgout()};
 E('sgtime').onchange=()=>send('sl time '+E('sgtime').value);E('sgcenter').onclick=()=>{sgbase=null;sgaim=[.5,.4];E('sgopt').hidden=true};
 /* ---- rock, paper, scissors: three buttons, one secret choice a round ---- */

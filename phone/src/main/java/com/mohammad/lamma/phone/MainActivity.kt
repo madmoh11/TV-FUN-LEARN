@@ -273,7 +273,31 @@ class MainActivity : Activity() {
     private fun castStop() { castNote = ""; if (CastService.state == "on" || CastService.state == "starting") try { startService(Intent(this, CastService::class.java).setAction(CastService.STOP)) } catch (e: Throwable) { } }
 
     /** What the page can ask of the phone. Every call comes from the page's own thread, so the work is passed to the UI thread. */
+    // ---- where the phone points, for games that aim with it. Read from the phone's own motion sensors, so it works whatever way the page was opened ----
+    @Volatile private var poseYaw = 0f; @Volatile private var posePitch = 0f; @Volatile private var poseN = 0
+    private var poseOn = false
+    private val poseEar = object : android.hardware.SensorEventListener {
+        private val r = FloatArray(9)
+        override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) { }
+        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+            android.hardware.SensorManager.getRotationMatrixFromVector(r, e.values)
+            val p = pointing(r); poseYaw = p[0]; posePitch = p[1]; poseN++
+        }
+    }
+    private fun poseStart() { if (poseOn) return; val sm = getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        val s = sm.getDefaultSensor(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR) ?: sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR) ?: return
+        poseOn = sm.registerListener(poseEar, s, android.hardware.SensorManager.SENSOR_DELAY_GAME) }
+    private fun poseStop() { if (!poseOn) return; poseOn = false; try { (getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager).unregisterListener(poseEar) } catch (e: Throwable) { } }
+    private var poseWanted = false
+    override fun onResume() { super.onResume(); if (poseWanted) poseStart() }
+
     inner class Bridge {
+        /** Starts or stops reading the motion sensors. Returns whether this phone has them. */
+        @JavascriptInterface fun motion(on: Boolean): Boolean { poseWanted = on; ui.post { if (on) poseStart() else poseStop() }
+            val sm = getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+            return sm.getDefaultSensor(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR) != null || sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR) != null }
+        /** "turn|lift|count": degrees to the right and upwards of where the phone points, and how many readings there have been. */
+        @JavascriptInterface fun pose(): String = String.format(java.util.Locale.US, "%.2f|%.2f|%d", poseYaw, posePitch, poseN)
         @JavascriptInterface fun listen(lang: String) { ui.post { this@MainActivity.listen(lang.take(12).ifEmpty { "ar-SA" }) } }
         @JavascriptInterface fun stopListen() { ui.post { stopListening() } }
         @JavascriptInterface fun pickTv() { ui.post { tv = null; sp.edit().remove("ip").apply(); lost(); status.text = ""; search() } }
@@ -298,6 +322,7 @@ class MainActivity : Activity() {
         if (now - backAt < 2000) moveTaskToBack(true) else { backAt = now; Toast.makeText(this, R.string.exit_hint, Toast.LENGTH_SHORT).show() }
     }
     override fun onPause() {
+        poseStop()
         super.onPause()
         if (sr != null) { stopListening(); web.evaluateJavascript("try{hzdeaf()}catch(e){}", null) }      // the page stops asking for the recogniser while the app is away
         ui.removeCallbacks(unhush); hush(false)
@@ -305,4 +330,16 @@ class MainActivity : Activity() {
     override fun onDestroy() { try { tts?.shutdown() } catch (e: Throwable) { }; try { sr?.destroy() } catch (e: Throwable) { }; hush(false); web.destroy(); super.onDestroy() }
 
     companion object { const val ASK = 11; const val ASK_MIC = 12; const val PICK = 13; const val CAST = 14; const val ASK_CAST = 15 }
+}
+
+/**
+ * Where a phone points, from its rotation matrix (the phone's axes in the world's: x east, y north, z up): degrees
+ * turned to the right of north and degrees lifted above level. A phone held like a slingshot is somewhere between
+ * lying flat and standing up, so the direction is taken halfway between its top edge and its back; that stays steady
+ * across that whole range.
+ */
+fun pointing(r: FloatArray): FloatArray {
+    val x = r[1] - r[2]; val y = r[4] - r[5]; val z = r[7] - r[8]
+    val n = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat().coerceAtLeast(1e-6f)
+    return floatArrayOf(Math.toDegrees(Math.atan2(x.toDouble(), y.toDouble())).toFloat(), Math.toDegrees(Math.asin((z / n).toDouble().coerceIn(-1.0, 1.0))).toFloat())
 }

@@ -331,7 +331,7 @@
   "sg_time": "Round length (seconds)",
   "sg_center": "⌖ Centre the aim (point the phone at the middle of the TV, then press)",
   "sg_lobby": "Point the phone at the TV, pull the band down and let go. Try it before you start.",
-  "sg_lobby_touch": "Your phone gives no motion: move the aim with a finger on the small TV above, then pull the band down and let go.",
+  "sg_lobby_touch": "Your phone gives no motion (update the Lamma app on the phone for the sensor to work). Until then: move the aim with a finger on the small TV above, then pull the band down and let go.",
   "r_title": "✊ Rock, paper, scissors",
   "r_desc": "Everyone chooses in secret on their phone and the TV shows all hands together. Beat more hands, earn more points; alone, you play the TV.",
   "r_join": "✊ Join the game",
