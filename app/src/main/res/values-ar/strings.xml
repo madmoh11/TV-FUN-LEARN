@@ -233,6 +233,9 @@
     <string name="pad_hz_ayahs">الآيات %1$s – %2$s</string>
     <string name="pad_hz_m_listen">🎧 استمع واحفظ</string>
     <string name="pad_hz_m_read">🎤 سمّع بمايك الريموت</string>
+    <string name="sling_title">🎯 المقليعة</string>
+    <string name="sling_hint">وجّه هاتفك على العصفور، شدّ المطاطة وفلّت. جرّبوا هلأ: لسا ما في حساب نقاط.</string>
+    <string name="sling_line">%1$d.  %2$s   %3$d نقطة   🎯 %4$d%%</string>
     <string name="home_cast">📱 حرّك صورة الهاتف</string>
     <string name="cast_none">ما في هاتف عم يعرض شاشته هلأ. ابدأ العرض من تطبيق لمّة على الهاتف.</string>
     <string name="cast_adjust_tip">الأسهم: المكان  •  OK: الحجم  •  القائمة أو ⏯: ملء  •  رجوع: خلص</string>

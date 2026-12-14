@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.82
+
+- **A new game: the slingshot.** One to six players stand in a bright field, seen from behind, and shoot stones at
+  the birds crossing the sky. The phone is the sling: its own sensors say where it points (a ring in the player's
+  colour shows the place on the TV), the band is pulled with a finger and let go, and the stone leaves the phone and
+  flies on across the TV. A full pull lands on the ring; a weaker one is slower and falls short, and pulling to one
+  side throws to the other. Pigeons are worth 1, sparrows 2 and the fast golden bird 5, with one more for three hits
+  in a row. Everyone can warm up before the round, which lasts 60 to 180 seconds and ends with a ranking and each
+  player's accuracy. A phone without motion sensors aims with a finger on a small picture of the TV.
+
 ## 3.81
 
 - **The phone's screen: the remote, filling, pausing and quality.** (Phone app 1.4.)

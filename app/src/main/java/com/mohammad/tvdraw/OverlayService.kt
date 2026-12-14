@@ -26,10 +26,11 @@ class DrawView(c: Context) : View(c) {
     val quiz = QuizGame(this)
     val move = MoveGame(this)
     val rps = RpsGame(this)
+    val sling = SlingGame(this)
     val kids = KidsGame(this)
     val studio = Studio(this)
     val hifz = Hifz(this)
-    init { val give: (List<GameResult>) -> Unit = { family.award(it) }; game.onEnd = give; hockey.onEnd = give; snake.onEnd = give; tug.onEnd = give; space.onEnd = give; quiz.onEnd = give; move.onEnd = give; rps.onEnd = give; quiz.onBonus = { n, pts -> family.bonus(n, pts) }
+    init { val give: (List<GameResult>) -> Unit = { family.award(it) }; game.onEnd = give; hockey.onEnd = give; snake.onEnd = give; tug.onEnd = give; space.onEnd = give; quiz.onEnd = give; move.onEnd = give; rps.onEnd = give; sling.onEnd = give; quiz.onBonus = { n, pts -> family.bonus(n, pts) }
         quiz.quranQuestions = { n -> HifzQuiz.questions(hifz.quran, hifz.quizScope(), n, java.util.Random()) } }
     val cam = LiveCam(this)
 
@@ -42,7 +43,7 @@ class DrawView(c: Context) : View(c) {
     private val emo = Paint().apply { isAntiAlias = true }
     private val commentMs = 10000L
     private val emojiMs = 3500L
-    private val OTHER_GAMES = setOf("y", "j", "h", "tug", "sr", "qz", "mv", "rps")
+    private val OTHER_GAMES = setOf("y", "j", "h", "tug", "sr", "qz", "mv", "rps", "sl")
     private fun sc() = (if (height > 0) height else 1080) / 1080f
     private fun dec(v: String) = java.net.URLDecoder.decode(v, "UTF-8")
 
@@ -416,7 +417,7 @@ class DrawView(c: Context) : View(c) {
     fun handle(line: String, cid: String = "tv") {
         try {
             val p = line.trim().split(" ")
-            if (p.size > 1 && p[1] == "join" && p[0] in OTHER_GAMES) { if (quiz.active && p[0] != "qz") quiz.stopNow(); if (move.active && p[0] != "mv") move.stopNow(); if (rps.active && p[0] != "rps") rps.stopNow(); if (kids.active) kids.stopNow(); if (hifz.active) hifz.stopNow() }
+            if (p.size > 1 && p[1] == "join" && p[0] in OTHER_GAMES) { if (sling.active && p[0] != "sl") sling.stopNow(); if (quiz.active && p[0] != "qz") quiz.stopNow(); if (move.active && p[0] != "mv") move.stopNow(); if (rps.active && p[0] != "rps") rps.stopNow(); if (kids.active) kids.stopNow(); if (hifz.active) hifz.stopNow() }
             when (p[0]) {
                 "d" -> ink.down(cid, p[1].toFloat() * getWidth(), p[2].toFloat() * height)
                 "m" -> ink.move(cid, p[1].toFloat() * getWidth(), p[2].toFloat() * height)
@@ -434,6 +435,7 @@ class DrawView(c: Context) : View(c) {
                     Flight.command(context, p, cid) }
                 "kd" -> { if (p[1] == "open") { if (game.active) game.stopNow(); if (snake.active) snake.stopNow(); if (hockey.active) hockey.stopNow(); if (tug.active) tug.stopNow(); if (space.active) space.stopNow()
                     if (quiz.active) quiz.stopNow(); if (move.active) move.stopNow(); if (rps.active) rps.stopNow(); if (hifz.active) hifz.stopNow() }; kids.command(p) }
+                "sl" -> { if (p[1] == "join") { if (game.active) game.stopNow(); if (snake.active) snake.stopNow(); if (hockey.active) hockey.stopNow(); if (tug.active) tug.stopNow(); if (space.active) space.stopNow() }; sling.command(p, cid) }
                 "rps" -> { if (p[1] == "join") { if (game.active) game.stopNow(); if (snake.active) snake.stopNow(); if (hockey.active) hockey.stopNow(); if (tug.active) tug.stopNow(); if (space.active) space.stopNow() }; rps.command(p, cid) }
                 "qz" -> { if (p[1] == "join") { if (game.active) game.stopNow(); if (snake.active) snake.stopNow(); if (hockey.active) hockey.stopNow(); if (tug.active) tug.stopNow(); if (space.active) space.stopNow() }; quiz.command(p, cid) }
                 "mv" -> { if (p[1] == "join") { if (game.active) game.stopNow(); if (snake.active) snake.stopNow(); if (hockey.active) hockey.stopNow(); if (tug.active) tug.stopNow(); if (space.active) space.stopNow() }; move.command(p, cid) }
@@ -476,7 +478,7 @@ class DrawView(c: Context) : View(c) {
     override fun onDraw(cv: Canvas) {
         val now = SystemClock.uptimeMillis()
         studio.draw(cv, now)                                     // the broadcast is a backdrop: drawing, comments and games go on top of it
-        val gaming = game.draw(cv, now) or hockey.draw(cv, now) or snake.draw(cv, now) or tug.draw(cv, now) or space.draw(cv, now) or quiz.draw(cv, now) or move.draw(cv, now) or rps.draw(cv, now) or kids.draw(cv, now) or hifz.draw(cv, now)
+        val gaming = game.draw(cv, now) or hockey.draw(cv, now) or snake.draw(cv, now) or tug.draw(cv, now) or space.draw(cv, now) or quiz.draw(cv, now) or move.draw(cv, now) or rps.draw(cv, now) or sling.draw(cv, now) or kids.draw(cv, now) or hifz.draw(cv, now)
         ink.draw(cv)
         val s = sc()
         val it = floats.iterator()
@@ -568,7 +570,7 @@ class OverlayService : Service() {
         }
         val cast = Cast(this, layer); view.onCastCmd = { cast.command(it) }; cast.start(); OverlayService.cast = cast
 
-        val sfx = Sfx(this); view.sfx = sfx; view.game.sfx = sfx; view.hockey.sfx = sfx; view.snake.sfx = sfx; view.tug.sfx = sfx; view.family.sfx = sfx; view.home.sfx = sfx; view.home.start(); view.quiz.sfx = sfx; view.rps.sfx = sfx; view.kids.sfx = sfx; view.hifz.sfx = sfx; view.hifz.play = { url, done -> playUrl(url, done) }; view.hifz.stop = { stopUrl() }; view.move.sfx = sfx; view.quiz.speak = { say(it) }; view.space.sfx = sfx; view.space.speak = { say(it) }
+        val sfx = Sfx(this); view.sfx = sfx; view.game.sfx = sfx; view.hockey.sfx = sfx; view.snake.sfx = sfx; view.tug.sfx = sfx; view.family.sfx = sfx; view.home.sfx = sfx; view.home.start(); view.quiz.sfx = sfx; view.rps.sfx = sfx; view.sling.sfx = sfx; view.kids.sfx = sfx; view.hifz.sfx = sfx; view.hifz.play = { url, done -> playUrl(url, done) }; view.hifz.stop = { stopUrl() }; view.move.sfx = sfx; view.quiz.speak = { say(it) }; view.space.sfx = sfx; view.space.speak = { say(it) }
         val ports = IntArray(2); Recorder.restore(this)
         val prayer = PrayerAlerts(this, view, sfx); view.onPrayerCmd = { prayer.command(it) }; prayer.start()
         thread {
@@ -593,6 +595,7 @@ class OverlayService : Service() {
                     else if (path.startsWith("/c")) view.cam.status(path.substringAfter("c=", "x").filter { it.isLetterOrDigit() }.take(12))
                     else if (path.startsWith("/u")) view.family.status(path.substringAfter("c=", "x").filter { it.isLetterOrDigit() }.take(12)) + view.home.status()
                     else if (path.startsWith("/y")) view.hifz.status()
+                    else if (path.startsWith("/sl")) view.sling.status(path.substringAfter("c=", "x").filter { it.isLetterOrDigit() }.take(12))
                     else if (path.startsWith("/m")) view.move.status(path.substringAfter("c=", "x").filter { it.isLetterOrDigit() }.take(12))
                     else if (path.startsWith("/x")) view.kids.status()
                     else if (path.startsWith("/zp")) Flight.poll()

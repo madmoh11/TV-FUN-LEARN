@@ -304,6 +304,28 @@ class RenderTest {
         v.handle("j join g", "a"); assertTrue("joining another game closes this one", !v.tug.active)
     }
 
+    @Test fun slingshot() {
+        val act = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        act.getSharedPreferences("family", 0).edit().clear().commit()
+        v = DrawView(act); act.window.setContentView(v)
+        fill = { v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 1920, 1080) }
+        fill()
+        fun st(cid: String) = v.sling.status(cid).split("|")
+        val scratch = Bitmap.createBitmap(480, 270, Bitmap.Config.ARGB_8888); val sc = Canvas(scratch)      // the game moves on only when the TV draws; these frames are not kept
+        fun go(ms: Long, name: String = "") { var left = ms; while (left > 0) { for (c in listOf("a", "b", "c")) v.sling.status(c); tick(minOf(left, 50)); v.draw(sc); left -= 50 }; if (name.isNotEmpty()) shot(name) }
+        v.handle("sl join Sara", "a"); v.handle("sl join Omar", "b"); v.handle("sl join Lina", "c"); v.handle("sl time 30", "a")
+        assertEquals("1", st("a")[0]); assertEquals("3", st("a")[6]); assertEquals("0", st("a")[3]); assertEquals("2", st("c")[3]); assertEquals("0", st("zz")[2])
+        go(4000); v.handle("sl aim 0.3 0.4", "a"); v.handle("sl aim 0.7 0.25", "b"); v.handle("sl fire 1 0", "a"); go(250); shot("sl_lobby")
+        go(700); assertEquals("a warm-up stone landed", "1", st("a")[7]); assertEquals("and scored nothing", "0", st("a")[4])
+        v.handle("sl start", "a"); go(1500); shot("sl_count"); assertEquals("2", st("a")[0]); go(1800); assertEquals("3", st("a")[0])
+        v.handle("sl aim 0.5 0.3", "a"); v.handle("sl fire 0.9 0", "a"); v.handle("sl fire 0.9 0", "a"); go(200); shot("sl_play")
+        assertEquals("a second stone at once is not thrown", "1", st("a")[11])
+        // every player keeps shooting where the birds are, so some stones land on them
+        repeat(40) { i -> for (c in listOf("a", "b", "c")) { v.handle("sl aim " + (0.15 + (i * 7 + c[0].code) % 70 / 100.0) + " " + (0.2 + (i * 3) % 40 / 100.0), c); v.handle("sl fire 1 0", c) }; go(650, if (i == 12) "sl_play2" else "") }
+        go(6000); shot("sl_end"); assertEquals("4", st("a")[0]); assertTrue("somebody threw stones: " + v.sling.status("a"), st("a")[11].toInt() > 10)
+        v.handle("j join g", "a"); assertTrue("joining another game closes this one", !v.sling.active)
+    }
+
     @Test fun rockPaperScissors() {
         val act = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
         act.getSharedPreferences("family", 0).edit().clear().commit()

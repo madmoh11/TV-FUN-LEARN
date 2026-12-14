@@ -243,6 +243,9 @@
     <string name="pad_hz_ayahs">Ayahs %1$s – %2$s</string>
     <string name="pad_hz_m_listen">🎧 Listen and learn</string>
     <string name="pad_hz_m_read">🎤 Recite to the remote\'s microphone</string>
+    <string name="sling_title">🎯 Slingshot</string>
+    <string name="sling_hint">Point your phone at a bird, pull the band back and let go. Warm up now: nothing counts yet.</string>
+    <string name="sling_line">%1$d.  %2$s   %3$d pts   🎯 %4$d%%</string>
     <string name="home_cast">📱 Move the phone\'s picture</string>
     <string name="cast_none">No phone is showing its screen now. Start it from the Lamma app on the phone.</string>
     <string name="cast_adjust_tip">Arrows: place  •  OK: size  •  Menu or ⏯: fill  •  Back: done</string>

@@ -83,6 +83,7 @@ or Apple.
 | 🚀 **Space race** | 1 to 6 | An English word appears on the phone and you pick its Arabic meaning. Correct answers fly your rocket to the planet. |
 | 🌍 **Flags, capitals and spelling** | 1 to 6 | One question on the TV for everybody: a flag, a country, or a spoken English word. Answer on your phone; faster right answers earn more. |
 | 🕺 **Move to the beat** | 1 or 2 | A workout on the beat: step left or right, jump or duck as the moves reach the line. The phone in your hand senses the movement. |
+| 🎯 **Slingshot** | 1 to 6 | The phone is the sling: point it at a bird on the TV, pull the band with a finger and let go. The stone leaves the phone and flies on across the TV. |
 | ✊ **Rock, paper, scissors** | 1 to 6 | Everyone chooses in secret on their phone and the TV shows all hands together. A point for every hand you beat; a lone player plays the TV. |
 | 🔤 **Letters and numbers** | small children with a grown-up | Cards to learn from (A apple, B ball…) that the phone reads aloud, then "which letter does the word start with?" and "how many?". A wrong choice only goes dim. |
 | 📖 **Memorisation quiz** | 1 to 6 | From the memoriser's journey: "which ayah comes next?" and "how does this ayah go on?", where every choice is real Quran text. |
