@@ -24,6 +24,7 @@ object TvPad {
             SNAKE -> if (!v.snake.active) game = ""
             HIFZ -> if (!v.hifz.active) { game = ""; deaf() } else if (v.hifz.phase != Hifz.READ) { if (ears == "on") deaf() }
                 else if (mic && ears == "off") listen(v.context)           // the next stretch opened by itself: the microphone listens again
+                else if (ears == "on" && android.os.SystemClock.uptimeMillis() - alive > STUCK_MS) { try { sr?.cancel() } catch (e: Throwable) { }; begin(v.context) }      // the recogniser went quiet without saying so
             RPS -> if (!v.rps.active) game = "" else v.rps.status(CID)
             KIDS -> if (!v.kids.active) game = "" else { val f = v.kids.status().split("|")
                 val sig = f[0] + "|" + f[2] + "|" + f[5]; val st = f[0].toIntOrNull() ?: 0
@@ -56,6 +57,20 @@ object TvPad {
     private var mic = false                    // the reciter wants the microphone on
     var ears = "off"; private set               // off, on, none (this TV cannot recognise speech), denied (no permission to listen)
     private var sr: android.speech.SpeechRecognizer? = null; private var sid = 1000; private var wantEars = false; private var fails = 0
+    const val STUCK_MS = 9000L; const val BARS = 22
+    /** The recogniser is open and taking sound in right now; between two stretches of listening it is not, for a moment. */
+    @Volatile var open = false; private set
+    private var alive = 0L; private var drawn = 0L
+    private val levels = FloatArray(BARS); private var lp = 0
+    /** How loud the microphone has heard the last moments, oldest first, each 0..1. Drawn on the TV so the reciter sees that it listens. */
+    fun wave(): FloatArray = synchronized(levels) { FloatArray(BARS) { levels[(lp + it) % BARS] } }
+    /** A loudness the recogniser reports (about -2 to 10) as 0..1. */
+    fun loud(rms: Float) = ((rms + 2f) / 12f).coerceIn(0f, 1f)
+    private fun level(v: Float) { synchronized(levels) { levels[lp] = v; lp = (lp + 1) % BARS }
+        val now = android.os.SystemClock.uptimeMillis(); alive = now; if (now - drawn > 60) { drawn = now; view?.postInvalidate() } }
+    /** Puts the meter in a given state, for pictures of the screen and for tests. */
+    fun show(state: String, isOpen: Boolean, v: FloatArray) { ears = state; open = isOpen; synchronized(levels) { for (i in 0 until BARS) levels[i] = v.getOrElse(i) { 0f }; lp = 0 } }
+    private fun quiet() { open = false; synchronized(levels) { levels.fill(0f) }; view?.postInvalidate() }
     private fun enc(t: String) = URLEncoder.encode(t, "UTF-8").replace("+", "%20").ifEmpty { "%20" }
     /** The command that reports what was heard, as the phone would send it. */
     fun heardLine(session: Int, final: Boolean, best: String, alts: List<String>): String =
@@ -68,12 +83,13 @@ object TvPad {
             if (sr == null) sr = android.speech.SpeechRecognizer.createSpeechRecognizer(c.applicationContext).also { it.setRecognitionListener(object : android.speech.RecognitionListener {
                 private fun words(b: android.os.Bundle?) = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
                 override fun onPartialResults(b: android.os.Bundle?) { val w = words(b); if (w.isNotEmpty() && w[0].isNotBlank()) { fails = 0; view?.handle(heardLine(sid, false, w[0], emptyList()), CID) } }
-                override fun onResults(b: android.os.Bundle?) { val w = words(b); if (w.isNotEmpty() && w[0].isNotBlank()) { fails = 0; view?.handle(heardLine(sid, true, w[0], w.drop(1).take(3)), CID) }; again(c, 150) }
-                override fun onError(e: Int) { if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { ears = "denied"; wantEars = false; return }
+                override fun onResults(b: android.os.Bundle?) { val w = words(b); if (w.isNotEmpty() && w[0].isNotBlank()) { fails = 0; view?.handle(heardLine(sid, true, w[0], w.drop(1).take(3)), CID) }; quiet(); again(c, 30) }
+                override fun onError(e: Int) { quiet(); if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { ears = "denied"; wantEars = false; return }
                     // silence and "nothing understood" are ordinary: listen again. Anything that keeps failing means this TV cannot do it
                     if (e != android.speech.SpeechRecognizer.ERROR_NO_MATCH && e != android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) fails++
-                    if (fails > 8) { ears = "none"; wantEars = false } else again(c, if (e == android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 900 else 350) }
-                override fun onReadyForSpeech(p: android.os.Bundle?) {}; override fun onBeginningOfSpeech() {}; override fun onRmsChanged(r: Float) {}; override fun onBufferReceived(b: ByteArray?) {}
+                    if (fails > 8) { ears = "none"; wantEars = false } else again(c, if (e == android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 600 else if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 30 else 250) }
+                override fun onReadyForSpeech(p: android.os.Bundle?) { open = true; level(0f) }; override fun onBeginningOfSpeech() { open = true; level(0.2f) }
+                override fun onRmsChanged(r: Float) { open = true; level(loud(r)) }; override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}; override fun onEvent(t: Int, p: android.os.Bundle?) {} }) }
             begin(c)
         } catch (e: Throwable) { ears = "none" }
@@ -82,9 +98,14 @@ object TvPad {
         val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-SA").putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 4)
             .putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, c.packageName)
+            // a reciter breathes and thinks between ayahs: the recogniser is asked not to close the stretch at the first pause
+            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L).putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L)
+        // newer recognisers can be told which words to expect; older ones ignore this
+        val next = view?.hifz?.expected() ?: emptyList(); if (next.isNotEmpty()) i.putStringArrayListExtra("android.speech.extra.BIASING_STRINGS", ArrayList(next))
+        alive = android.os.SystemClock.uptimeMillis()
         try { sr?.startListening(i); ears = "on" } catch (e: Throwable) { ears = "none" } }
     private fun again(c: Context, ms: Long) { ui.postDelayed({ if (wantEars && game == HIFZ && view?.hifz?.phase == Hifz.READ) begin(c) else if (ears == "on") ears = "off" }, ms) }
-    fun deaf() { wantEars = false; try { sr?.cancel() } catch (e: Throwable) { }; if (ears == "on") ears = "off" }
+    fun deaf() { wantEars = false; try { sr?.cancel() } catch (e: Throwable) { }; if (ears == "on") ears = "off"; quiet() }
 
     /** A key was pressed. Returns true: while a game is on, every key is the game's. */
     fun key(code: Int): Boolean {

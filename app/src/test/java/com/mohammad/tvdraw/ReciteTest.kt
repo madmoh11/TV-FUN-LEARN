@@ -70,6 +70,36 @@ class ReciteTest {
     }
     private fun rec(s: Int, a: Int, b: Int, ease: Int) = Recite((a..b).flatMap { n -> q.spoken(s, n).map { Recite.Item(n, it.from, it.to, it.say, it.whole) } }, ease)
 
+    @Test fun theOpeningLettersAreUnderstoodHoweverTheyAreWritten() {
+        fun names(s: Int, a: Int) = q.spoken(s, a)[0].say
+        fun rest(s: Int, a: Int) = q.spoken(s, a).drop(1).flatMap { it.say }
+        /** Says the letters as [letters] and then the rest of the stretch: all of it must be followed with no mistake. */
+        fun check(s: Int, a: Int, b: Int, letters: String) { val r = rec(s, a, b, 1)
+            val tail = rest(s, a) + (a + 1..b).flatMap { n -> q.spoken(s, n).flatMap { it.say } }
+            val f = r.say((letters + " " + tail.joinToString(" ")).trim())
+            assertEquals("$s:$a '$letters' raised a mistake", 0, f and Recite.MISTAKE); assertTrue("$s:$a '$letters' was not followed to the end", r.done); assertEquals(0, r.mistakes) }
+        val alm = names(2, 1); assertEquals(3, alm.size)
+        fun long(w: String, n: Int) = w.replace("ا", "ا".repeat(n)).replace("ي", "ي".repeat(n))
+        for (form in listOf(alm.joinToString(" "), q.spoken(2, 1)[0].whole!!, alm.joinToString(" ") { long(it, 5) }, alm[0] + " " + long(alm[1], 3) + " " + long(alm[2], 6),
+            alm[0] + alm[1] + " " + alm[2], alm[0] + " " + alm[1] + alm[2], alm.joinToString(""), alm[0] + " " + alm[1].dropLast(1) + " " + alm[2], alm[0] + " " + alm[1] + " " + alm[2].dropLast(1) + "ن",
+            alm[0] + " " + alm[1], "علم", "", "ا ل م", alm[0] + " " + alm[1].dropLast(1) + " م " + alm[2]))
+            check(2, 1, 2, form)
+        // the letters heard as one word and then written out by the recogniser a moment later: the echo is not a mistake
+        var r = rec(2, 1, 2, 1); r.heard(7, false, 0, listOf(q.spoken(2, 1)[0].whole!!)); assertEquals(1, r.current)
+        assertEquals(0, r.heard(8, true, 0, alm + rest(2, 2).take(0) + q.spoken(2, 2).flatMap { it.say }) and Recite.MISTAKE); assertTrue(r.done)
+        // every surah that opens with letters: by their names, as one word of names, as the bare letters, stretched, and not heard at all
+        var seen = 0
+        for (su in q.surahs) { val a = if (su.number == 42) 2 else 1; val first = q.spoken(su.number, 1)[0]; if (first.whole == null) continue
+            for (ay in 1..a) { val sp = q.spoken(su.number, ay)[0]; val b = minOf(su.ayahs, ay + 1); seen++
+                check(su.number, ay, b, sp.say.joinToString(" ")); check(su.number, ay, b, sp.say.joinToString("")); check(su.number, ay, b, sp.whole!!)
+                check(su.number, ay, b, sp.say.joinToString(" ") { long(it, 6) }); check(su.number, ay, b, "") } }
+        assertEquals(30, seen)
+        // a held sound written as a row of letters is the same word
+        assertEquals(Arabic.norm("قال"), Arabic.norm("قاااال")); assertEquals(Arabic.norm("الله"), Arabic.norm("اللللله")); assertEquals("الله", Arabic.norm("الله"))
+        // and a wrong word right after the letters is still a mistake
+        r = rec(2, 1, 2, 1); val f = r.say(alm.joinToString(" ") + " خطا كبير جدا هنا"); assertTrue(f and Recite.MISTAKE != 0)
+    }
+
     @Test fun lettersThatSoundAlikeAreTheRecognisersSlip() {
         val heard = plain(1, 6).replace('ص', 'س').replace('ط', 'ت')                 // the heavy letters written as their light twins
         assertNotEquals(plain(1, 6), heard)

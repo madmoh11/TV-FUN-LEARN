@@ -133,6 +133,9 @@
     <string name="hz_then">التالي: %1$s  •  الآيات %2$d – %3$d  •  بعد %4$d ث</string>
     <string name="hz_next_in">المراجعة الجاية بعد %d أيام</string>
     <string name="hz_streak">%d أيام ورا بعض</string>
+    <string name="hz_mic_hears">المايك يسمعك الآن</string>
+    <string name="hz_mic_wait">لحظة… لا تبدأ بعد</string>
+    <string name="hz_heard">سمعت: %1$s</string>
     <string name="hz_read">اقرأ من حفظك: كل كلمة بتنكتب لما تقرأها</string>
     <string name="hz_read_wrong">✗ أخطأت. أعد الكلمة الصحيحة</string>
     <string name="hz_read_mistakes">الأخطاء: %d</string>

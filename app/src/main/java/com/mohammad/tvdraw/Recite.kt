@@ -6,7 +6,21 @@ object Arabic {
     fun norm(w: String): String { val sb = StringBuilder()
         for (c in w) when (c) { 'أ', 'إ', 'آ', 'ٱ', 'ا' -> sb.append('ا'); 'ى', 'ئ' -> sb.append('ي'); 'ة' -> sb.append('ه'); 'ؤ' -> sb.append('و'); 'ء', 'ـ' -> {}
             else -> if (c in 'ء'..'ي') sb.append(c) }
-        return sb.toString() }
+        return unstretch(sb) }
+    /** A sound held long is sometimes written as a letter repeated many times: "قاااال". Three or more become one long vowel, or a doubled letter. */
+    private fun unstretch(sb: StringBuilder): String { var i = 0; val out = StringBuilder()
+        while (i < sb.length) { var j = i; while (j < sb.length && sb[j] == sb[i]) j++
+            val c = sb[i]; val n = j - i; out.append(c); if (n == 2 || (n > 2 && c != 'ا' && c != 'و' && c != 'ي')) out.append(c); i = j }
+        return out.toString() }
+    /** Every run of one letter written once. */
+    fun squeeze(n: String): String { val sb = StringBuilder(); for (c in n) if (sb.isEmpty() || sb.last() != c) sb.append(c); return sb.toString() }
+    /**
+     * Whether a heard word is the name of one of the letters that open a surah. A recogniser writes a name held for six counts
+     * in many ways, so this is generous: the name, the bare letter, or one letter away from the name.
+     */
+    fun letter(heard: String, name: String, letter: Char, loose: Boolean = true): Boolean { val s = squeeze(heard)
+        if (s == name || s == squeeze(name) || heard == letter.toString() || sound(s, true) == sound(name, true)) return true
+        return loose && s.length >= 2 && name.length >= 3 && distance(s, name) <= 1 }
     /** Only the consonants. Used to line up two spellings of the same text, never to judge a reciter. */
     fun bones(w: String) = norm(w).filter { it != 'ا' && it != 'و' && it != 'ي' }
     /** A doubled letter written once or twice, and the silent alif after a plural waw, make no difference. */
@@ -84,6 +98,20 @@ class Recite(val items: List<Item>, var ease: Int = 1) {
         if (tp >= tok.size) return null
         val e = tok[tp]; val it = itemOf[tp]; val opens = items[it].whole != null && tp == first[it]; val after = first[it] + items[it].say.size
         if (ok(h, e)) return intArrayOf(tp + 1, 1)
+        val letters = items[it].whole
+        if (letters != null) {                                   // the letters that open a surah, said by their names and held long
+            val k0 = tp - first[it]; val s = Arabic.squeeze(h); val sq = { a: Int, b: Int -> Arabic.squeeze(tok.subList(a, b).joinToString("")) }
+            if (Arabic.letter(h, e, letters[k0], false)) return intArrayOf(tp + 1, 1)
+            if (s == Arabic.squeeze(letters.substring(k0)) && after - tp > 1) return intArrayOf(after, 1)          // written as the letters themselves: "الم"
+            for (b in after downTo tp + 2) if (s == sq(tp, b)) return intArrayOf(b, 1)                             // several names in one word: "حاميم"
+            // the recogniser could not write them, and the recitation went on: the word after them, or two words in a row a little further
+            for (d in 0..2) if (after + d < tok.size && ok(h, tok[after + d]) && (d == 0 || (h2 != null && after + d + 1 < tok.size && ok(h2, tok[after + d + 1])))) return intArrayOf(after + d + 1, 1)
+            if (h2 != null) { val s2 = Arabic.squeeze(h + h2)                                                      // one name in two words: "لا م"
+                if (s2 == e || (s2.length >= 3 && Arabic.distance(s2, e) == 0)) return intArrayOf(tp + 1, 2) }
+            for (b in after downTo tp + 2) { val c = sq(tp, b); if (c.length >= 5 && Arabic.distance(s, c) <= 1) return intArrayOf(b, 1) }
+            if (Arabic.letter(h, e, letters[k0])) return intArrayOf(tp + 1, 1)
+            return null
+        }
         if (opens && h == items[it].whole) return intArrayOf(after, 1)
         var cat = e                                              // two or three words heard as one: "ياايها"
         for (k in 1..2) { if (tp + k >= tok.size) break; cat += tok[tp + k]; if (ok(h, cat)) return intArrayOf(tp + k + 1, 1) }
@@ -141,6 +169,7 @@ class Recite(val items: List<Item>, var ease: Int = 1) {
             if (b != null) { back = if (b + 1 >= tp) -1 else b + 1; i++; continue }
             if (near.isNotEmpty() && h2 == null && !final) break
             if (i < replayTo) { i++; continue }                   // old words the recogniser rewrote
+            if (unjudged(h)) { i++; continue }
             if (!final && end - 1 - i < 2) break                 // too fresh to judge: it may still change
             if (h2 != null && match(h2, if (i + 2 < end) seen[i + 2].ifEmpty { null } else null) != null) { i++; continue }      // put right straight away, or a stray sound
             if (final && alts.any { a -> (i - 1..i + 1).any { j -> a.getOrNull(j - offset)?.let { ok(Arabic.norm(it), tok[tp]) } == true } }) { flags = flags or advance(tp + 1, i); i++; continue }
@@ -156,6 +185,20 @@ class Recite(val items: List<Item>, var ease: Int = 1) {
         consumed = i
         return flags
     }
+
+    /**
+     * The letters that open a surah are never marked wrong: what a recogniser writes for a name held six counts cannot be trusted.
+     * They are passed when they are heard in any of their forms, or when the word after them is heard. Their echo just after them is not judged either.
+     */
+    private fun unjudged(h: String): Boolean {
+        val it = itemOf[tp]
+        if (items[it].whole != null) return true
+        if (it == 0 || tp != first[it]) return false
+        val p = items[it - 1]; val l = p.whole ?: return false; val s = Arabic.squeeze(h)
+        return s == Arabic.squeeze(l) || s == Arabic.squeeze(p.say.joinToString("")) || p.say.indices.any { Arabic.letter(h, p.say[it], l[it]) }
+    }
+    /** The plain words that are waited for next, to tell a recogniser what to expect. */
+    fun upcoming(n: Int): List<String> = tok.subList(minOf(tp, tok.size), minOf(tok.size, tp + n)).toList()
 
     /** A grown-up shows the word: it counts as a mistake and the recitation goes on from the next word. */
     fun reveal(): Int { if (done) return 0; wrong[current] = true; return skip() }

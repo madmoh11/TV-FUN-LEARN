@@ -52,6 +52,9 @@ class Hifz(private val view: View) {
     private var mode = OFF                                             // what is being done with the stretch, kept for the one after it
     private var heldPage: IntRange? = null; private var heldUntil = 0L // read: a page just finished stays a moment, so its last word is seen
     private var ending = false                                         // read: the last word was said and the result is about to come
+    private var heardAt = 0L                                           // read: when words last came in, from the remote's microphone or a phone
+    /** The words waited for next, for a recogniser that can be told what to expect. Nothing when the listening is set to exact. */
+    fun expected(): List<String> = synchronized(this) { val r = rec; if (state != READ || r == null || ease < 1) emptyList() else r.upcoming(40).distinct() }
     val active get() = state != OFF
     val phase get() = state
     /** Why the last recitation could not be played, or empty. Shown on the TV and the phone. */
@@ -129,7 +132,7 @@ class Hifz(private val view: View) {
             "test" -> open(TEST, pp[2].toInt(), pp[3].toInt(), pp[4].toInt(), "")
             "read" -> open(READ, pp[2].toInt(), pp[3].toInt(), pp[4].toInt(), "")
             "part" -> quran.part(pp[2])?.let { open(when (pp.getOrElse(3) { "test" }) { "listen" -> LISTEN; "read" -> READ; else -> TEST }, it.surah, it.from, it.to, it.id) }
-            "heard" -> if (state == READ) rec?.let { r -> fun list(t: String) = URLDecoder.decode(t, "UTF-8").split(' ').filter { it.isNotEmpty() }
+            "heard" -> if (state == READ) rec?.let { r -> heardAt = now; fun list(t: String) = URLDecoder.decode(t, "UTF-8").split(' ').filter { it.isNotEmpty() }
                 followed(r.heard(pp[2].toInt(), pp[3] == "1", pp[4].toInt(), list(pp.getOrElse(5) { "" }), pp.getOrElse(6) { "" }.split("%7C", "|").filter { it.isNotEmpty() }.map { list(it) }), now) }
             "ease" -> { ease = pp[2].toInt().coerceIn(0, 2); sp.edit().putInt("hifz_ease", ease).apply(); rec?.ease = ease }
             "reveal" -> if (state == READ) rec?.let { followed(it.reveal(), now) }
@@ -218,6 +221,28 @@ class Hifz(private val view: View) {
         add(mark(ayah), Color.rgb(220, 200, 140)); return sb
     }
 
+    /**
+     * Shows that the microphone is listening: bars that move with the voice while the remote's microphone is open, a calm row of dots
+     * in the short moment it is not, and a pulse when words arrive from a phone.
+     */
+    private fun meter(cv: Canvas, now: Long, w: Float, k: Float) {
+        val on = TvPad.ears == "on"; val phone = !on && now - heardAt < 1500
+        if (!on && !phone) return
+        val open = on && TvPad.open; val wave = TvPad.wave(); val nb = wave.size
+        val bw = 9f * k; val gap = 6f * k; val wd = nb * (bw + gap) + 150f * k; val x0 = 84f * k; val y0 = 92f * k; val hh = 84f * k
+        p.style = Paint.Style.FILL; p.color = Color.argb(150, 0, 0, 0); cv.drawRoundRect(RectF(x0, y0, x0 + wd, y0 + hh), hh / 2, hh / 2, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 3f * k; p.color = if (open || phone) Color.rgb(52, 199, 89) else Color.rgb(230, 170, 60); cv.drawRoundRect(RectF(x0, y0, x0 + wd, y0 + hh), hh / 2, hh / 2, p); p.style = Paint.Style.FILL
+        text(cv, "🎤", x0 + 50f * k, y0 + hh / 2 + 14f * k, 40f * k, Color.WHITE)
+        val cy = y0 + hh / 2; var x = x0 + 100f * k
+        for (i in 0 until nb) {
+            val v = if (open) wave[i] else if (phone) (0.25f + 0.55f * Math.abs(Math.sin((now / 90.0 + i * 0.7)).toFloat())) * (1f - (now - heardAt) / 1500f) else 0f
+            val bh = if (open || phone) maxOf(6f * k, v * (hh - 24f * k)) else 6f * k
+            p.color = if (open || phone) Color.rgb(90, 220, 130) else Color.argb(if (((now / 250) % nb).toInt() == i) 255 else 110, 230, 170, 60)
+            cv.drawRoundRect(RectF(x, cy - bh / 2, x + bw, cy + bh / 2), bw / 2, bw / 2, p); x += bw + gap }
+        text(cv, s(if (open || phone) R.string.hz_mic_hears else R.string.hz_mic_wait), x0 + wd / 2, y0 + hh + 34f * k, 26f * k, if (open || phone) Color.rgb(140, 230, 170) else Color.rgb(230, 170, 60))
+        if (!open || phone) view.postInvalidateDelayed(120)
+    }
+
     fun draw(cv: Canvas, now: Long): Boolean {
         if (state == OFF) return false
         if (now - touched > GONE_MS && !playing) { stopNow(); return false }
@@ -252,6 +277,8 @@ class Hifz(private val view: View) {
                         p.color = Color.rgb(179, 38, 30); cv.drawRoundRect(RectF(w / 2 - 520f * k, h - 222f * k, w / 2 + 520f * k, h - 132f * k), 45f * k, 45f * k, p)
                         text(cv, s(R.string.hz_read_wrong), w / 2, h - 162f * k, 46f * k, Color.WHITE) }
                     text(cv, s(R.string.hz_ayah_of, cur - from + 1, n) + (if (r.mistakes > 0) "   •   " + s(R.string.hz_read_mistakes, r.mistakes) else ""), w / 2, h - 90f * k, 34f * k, Ui.GOLD)
+                    meter(cv, now, w, k)
+                    if (!r.pending && r.lastHeard.isNotEmpty() && now - heardAt < 6000) text(cv, s(R.string.hz_heard, r.lastHeard), w / 2, h - 150f * k, 30f * k, Color.argb(190, 190, 215, 200))
                 }
                 TEST -> {
                     text(cv, s(R.string.hz_test), w / 2, 260f * k, 54f * k, Color.WHITE, true)

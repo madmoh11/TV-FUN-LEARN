@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.84
+
+- **The TV shows that the microphone hears you.** While reciting to the remote's microphone, a meter at the top of the
+  screen moves with the voice and says "the microphone hears you now"; in the short moment between two stretches of
+  listening it turns amber and says "one moment". The last words the recogniser heard are written at the bottom.
+- **Fewer words are lost.** A new stretch of listening now opens straight after the one before it instead of after a
+  pause, the recogniser is asked not to close at the first breath, it is told which words to expect where the TV's
+  recogniser supports that, and it is started again by itself if it goes quiet without saying so.
+- **The letters that open a surah are understood.** Said by their names and held for six counts, they are followed
+  whether the recogniser writes the names, the bare letters, several names as one word, or a held sound as a row of
+  letters. They are never marked wrong, and if the recogniser cannot write them at all the recitation goes on from
+  the word after them. A held sound written as a row of letters in any other word is read as that word too.
+
 ## 3.83
 
 - **The slingshot aims with the phone on every phone.** The Lamma app on the phone (1.5) now reads the phone's own
